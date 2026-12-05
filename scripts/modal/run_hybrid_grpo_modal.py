@@ -98,12 +98,12 @@ def run_campaign(
     learning_rate: float,
     kl_beta: float,
     judge_model: str,
-    benger_judge_model: str,
+    eval_max_tasks: int,
     eval_samples: int,
     seed: int,
     modes_csv: str,
 ) -> dict:
-    """Execute the requested GRPO arms inside Halo's container and evaluate every final checkpoint on Benchathon."""
+    """Execute the requested GRPO arms inside Halo's container and evaluate every final checkpoint on held-out tasks with task-specific rubrics."""
     for subdir in ("hf", "hf/datasets", "tmp", "data", "runs"):
         (Path("/mnt/halo") / subdir).mkdir(parents=True, exist_ok=True)
     os.chdir("/workspace")
@@ -115,13 +115,13 @@ def run_campaign(
     )
 
     tasks_jsonl = Path("/mnt/halo/data/zjs_train_tasks.jsonl")
-    bench_jsonl = Path("/mnt/halo/data/benchathon_eval.jsonl")
-    if not tasks_jsonl.exists() or not bench_jsonl.exists():
-        raise FileNotFoundError(f"Expected staged datasets in /mnt/halo/data/: {tasks_jsonl}, {bench_jsonl}")
+    heldout_jsonl = Path("/mnt/halo/data/zjs_heldout_eval.jsonl")
+    if not tasks_jsonl.exists() or not heldout_jsonl.exists():
+        raise FileNotFoundError(f"Expected staged datasets in /mnt/halo/data/: {tasks_jsonl}, {heldout_jsonl}")
 
     campaign_dir = Path("/mnt/halo/runs") / campaign_id
     shared_epoch0 = campaign_dir / "shared_epoch0"
-    eval_dir = campaign_dir / "benchathon_eval"
+    eval_dir = campaign_dir / "heldout_eval"
     campaign_dir.mkdir(parents=True, exist_ok=True)
     eval_dir.mkdir(parents=True, exist_ok=True)
 
@@ -169,7 +169,7 @@ def run_campaign(
         volume.commit()
         arm_summaries[mode] = json.loads((arm_dir / "run_summary.json").read_text(encoding="utf-8"))
 
-    # Evaluate base model + final checkpoint of each completed arm on Benchathon 15 cases (BenGER 100-pt rubric).
+    # Evaluate base model + final checkpoint of each completed arm on held-out ZJS tasks with task-specific rubrics.
     eval_targets: list[tuple[str, Path | None]] = [("base", None)]
     for mode in modes:
         final_adapter = Path(arm_summaries[mode]["final_adapter"])
@@ -177,30 +177,32 @@ def run_campaign(
 
     eval_summaries: dict[str, dict] = {}
     for label, adapter_path in eval_targets:
-        summary_file = eval_dir / f"benchathon_{label}_summary.json"
+        summary_file = eval_dir / f"heldout_{label}_summary.json"
         if label == "base" and summary_file.exists():
             eval_summaries[label] = json.loads(summary_file.read_text(encoding="utf-8"))
             continue
         eval_cmd = [
             "python",
             "-u",
-            "scripts/eval/eval_benchathon_benger.py",
+            "scripts/eval/eval_heldout_rubric.py",
             "--model",
             model,
-            "--rows-jsonl",
-            str(bench_jsonl),
+            "--tasks-jsonl",
+            str(heldout_jsonl),
             "--out-dir",
             str(eval_dir),
             "--label",
             label,
+            "--max-tasks",
+            str(eval_max_tasks),
             "--samples",
             str(eval_samples),
             "--max-new-tokens",
-            str(max(max_new_tokens, 2048)),
+            str(max_new_tokens),
             "--seed",
             str(seed),
             "--judge-model",
-            benger_judge_model,
+            judge_model,
         ]
         if adapter_path is not None:
             eval_cmd.extend(["--adapter", str(adapter_path)])
@@ -215,9 +217,8 @@ def run_campaign(
         "num_rollouts": num_rollouts,
         "probe_rollouts": probe_rollouts,
         "judge_model": judge_model,
-        "benger_judge_model": benger_judge_model,
         "arms": arm_summaries,
-        "benchathon_eval": eval_summaries,
+        "heldout_eval": eval_summaries,
     }
     (campaign_dir / "campaign_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     volume.commit()
@@ -237,15 +238,15 @@ def main(
     learning_rate: float = 2.0e-5,
     kl_beta: float = 0.04,
     judge_model: str = "meta/muse-spark-1.3-contributor",
-    benger_judge_model: str = "openai/gpt-5.4-mini",
-    eval_samples: int = 2,
+    eval_max_tasks: int = 30,
+    eval_samples: int = 1,
     seed: int = 42,
     modes: str = "standard,off_policy,hybrid",
     out_report: str = "/tmp/halo_hybrid_campaign_report.json",
 ) -> None:
     local_data = Path(data_dir)
     with volume.batch_upload(force=True) as batch:
-        for fname in ("zjs_train_tasks.jsonl", "benchathon_eval.jsonl", "manifest.json"):
+        for fname in ("zjs_train_tasks.jsonl", "zjs_heldout_eval.jsonl", "manifest.json"):
             fpath = local_data / fname
             if fpath.exists():
                 batch.put_file(fpath, f"/data/{fname}")
@@ -261,23 +262,23 @@ def main(
         learning_rate=learning_rate,
         kl_beta=kl_beta,
         judge_model=judge_model,
-        benger_judge_model=benger_judge_model,
+        eval_max_tasks=eval_max_tasks,
         eval_samples=eval_samples,
         seed=seed,
         modes_csv=modes,
     )
     Path(out_report).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    for label, ev in report["benchathon_eval"].items():
+    for label, ev in report["heldout_eval"].items():
         arm = report["arms"].get(label, {})
         rollouts = arm.get("total_rollouts_generated", 0)
         jcost = arm.get("total_judge_cost_usd", 0.0)
         logger.info(
-            "RESULT %-12s | benchathon_mean=%.2f median=%.2f pass=%.1f%% | rollouts=%d judge_cost=$%.3f",
+            "RESULT %-12s | heldout_rubric=%.4f median=%.4f holistic=%s | rollouts=%d judge_cost=$%.3f",
             label,
-            ev["mean_score"],
-            ev["median_score"],
-            ev["pass_rate"] * 100.0,
+            ev["mean_rubric_reward"],
+            ev["median_rubric_reward"],
+            f"{ev['mean_holistic_score']:.1f}" if ev.get("mean_holistic_score") is not None else "n/a",
             rollouts,
             jcost,
         )

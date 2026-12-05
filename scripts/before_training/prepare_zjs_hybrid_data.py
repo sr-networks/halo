@@ -82,15 +82,26 @@ def main() -> None:
         default=8,
         help="Number of ZJS cases per legal domain (zivilrecht, strafrecht, oeffentliches_recht).",
     )
+    parser.add_argument(
+        "--heldout-per-domain",
+        type=int,
+        default=15,
+        help="Number of disjoint held-out lockbox ZJS cases per legal domain (max 15 -> 45 total).",
+    )
     parser.add_argument("--seed", default="halo-hybrid-grpo-v1")
     args = parser.parse_args()
 
     train_path = args.subsumption_dir / "data" / "rft" / "zjs_rl_train_449.jsonl"
+    lockbox_path = args.subsumption_dir / "data" / "rft" / "zjs_rl_lockbox_45.jsonl"
     rubrics_path = args.subsumption_dir / "evaluator" / "zjs_rubrics.jsonl"
-    benchathon_path = args.subsumption_dir / "data" / "eval" / "benchathon_rows.jsonl"
 
     tasks = build_zjs_tasks(train_path, rubrics_path, per_domain=args.per_domain, seed=args.seed)
-    benchathon_rows = load_jsonl(benchathon_path)
+    heldout = build_zjs_tasks(
+        lockbox_path, rubrics_path, per_domain=args.heldout_per_domain, seed=f"{args.seed}/heldout"
+    )
+    overlap = {t["row_id"] for t in tasks} & {t["row_id"] for t in heldout}
+    if overlap:
+        raise ValueError(f"Training and held-out sets overlap on {len(overlap)} row(s): {sorted(overlap)[:5]}")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     tasks_out = args.output_dir / "zjs_train_tasks.jsonl"
@@ -98,21 +109,23 @@ def main() -> None:
         for task in tasks:
             handle.write(json.dumps(task, ensure_ascii=False) + "\n")
 
-    bench_out = args.output_dir / "benchathon_eval.jsonl"
-    with bench_out.open("w", encoding="utf-8") as handle:
-        for row in benchathon_rows:
+    heldout_out = args.output_dir / "zjs_heldout_eval.jsonl"
+    with heldout_out.open("w", encoding="utf-8") as handle:
+        for row in heldout:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     manifest = {
         "seed": args.seed,
         "per_domain": args.per_domain,
+        "heldout_per_domain": args.heldout_per_domain,
         "zjs_task_count": len(tasks),
         "zjs_row_ids": [t["row_id"] for t in tasks],
-        "benchathon_count": len(benchathon_rows),
+        "heldout_count": len(heldout),
+        "heldout_row_ids": [t["row_id"] for t in heldout],
     }
     (args.output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    logger.info("Wrote %d ZJS tasks to %s and %d Benchathon rows to %s", len(tasks), tasks_out, len(benchathon_rows), bench_out)
+    logger.info("Wrote %d ZJS train tasks to %s and %d held-out rubric tasks to %s", len(tasks), tasks_out, len(heldout), heldout_out)
 
 
 if __name__ == "__main__":
