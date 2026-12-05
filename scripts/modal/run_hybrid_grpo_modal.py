@@ -79,6 +79,7 @@ def run_campaign(
     eval_samples: int,
     seed: int,
     modes_csv: str,
+    enable_thinking: bool = False,
 ) -> dict:
     """Execute the requested GRPO arms inside Halo's container and evaluate every final checkpoint on held-out tasks with task-specific rubrics."""
     for subdir in ("hf", "hf/datasets", "tmp", "data", "runs"):
@@ -129,6 +130,8 @@ def run_campaign(
             str(probe_rollouts),
             "--max-new-tokens",
             str(max_new_tokens),
+            "--max-completion-length",
+            str(max_new_tokens + 64),
             "--learning-rate",
             str(learning_rate),
             "--kl-beta",
@@ -142,6 +145,8 @@ def run_campaign(
         ]
         if max_tasks > 0:
             cmd.extend(["--max-tasks", str(max_tasks)])
+        if enable_thinking:
+            cmd.append("--enable-thinking")
         subprocess.run(cmd, check=True)
         volume.commit()
         arm_summaries[mode] = json.loads((arm_dir / "run_summary.json").read_text(encoding="utf-8"))
@@ -176,6 +181,8 @@ def run_campaign(
             str(eval_samples),
             "--max-new-tokens",
             str(max_new_tokens),
+            "--max-completion-length",
+            str(max_new_tokens + 64),
             "--seed",
             str(seed),
             "--judge-model",
@@ -183,6 +190,8 @@ def run_campaign(
         ]
         if adapter_path is not None:
             eval_cmd.extend(["--adapter", str(adapter_path)])
+        if enable_thinking:
+            eval_cmd.append("--enable-thinking")
         subprocess.run(eval_cmd, check=True)
         volume.commit()
         eval_summaries[label] = json.loads(summary_file.read_text(encoding="utf-8"))
@@ -219,6 +228,7 @@ def main(
     eval_samples: int = 1,
     seed: int = 42,
     modes: str = "standard,off_policy,hybrid",
+    enable_thinking: bool = False,
     out_report: str = "/tmp/halo_hybrid_campaign_report.json",
 ) -> None:
     local_data = Path(data_dir)
@@ -243,6 +253,7 @@ def main(
         eval_samples=eval_samples,
         seed=seed,
         modes_csv=modes,
+        enable_thinking=enable_thinking,
     )
     Path(out_report).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

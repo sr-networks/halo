@@ -202,10 +202,12 @@ class RubricUpdateResult:
 
 
 def strip_thinking(text: str) -> str:
-    """Remove any ``<think>...</think>`` reasoning blocks and leading/trailing whitespace."""
+    """Remove any ``<think>...</think>`` reasoning blocks; an unclosed ``<think>`` yields an empty final answer."""
     cleaned = _THINK_BLOCK_RE.sub("", text or "")
     if "</think>" in cleaned:
         cleaned = cleaned.split("</think>", 1)[-1]
+    if "<think>" in cleaned:
+        return ""
     return cleaned.strip()
 
 

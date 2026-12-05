@@ -35,7 +35,6 @@ from halo.rewards.rubric_adaptive import (
     DEFAULT_OPENROUTER_URL,
     DEFAULT_RUBRIC_JUDGE_MODEL,
     score_many_completions,
-    strip_thinking,
     update_many_rubrics,
 )
 from halo.trainers.grpo.offline.trainer import OfflineGRPOTrainer
@@ -131,7 +130,9 @@ def generate_rollouts(
             new_tokens = generated[:, prompt_len:]
             decoded = tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
             for (task_idx, _), answer in zip(chunk, decoded, strict=True):
-                results[task_idx].append(strip_thinking(answer))
+                # Keep full completion (including any <think>...</think> block) for exact policy log-prob training;
+                # rubric_adaptive strips thinking blocks before sending answers to the judge.
+                results[task_idx].append(answer.strip())
 
     elapsed = time.time() - t0
     logger.info(
