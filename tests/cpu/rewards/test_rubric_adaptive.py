@@ -10,6 +10,7 @@ from halo.rewards.rubric_adaptive import (
     BENGER_DIMENSIONS,
     build_rubric_judge_prompt,
     build_rubric_update_prompt,
+    combine_rubric_reward,
     parse_benger_score,
     parse_rubric_update,
     parse_rubric_verdicts,
@@ -74,6 +75,10 @@ def test_score_checklist_verdicts_weights_and_pitfall_penalty():
     reward_pit, detail_pit = score_checklist_verdicts({0: 1.0, 1: 0.5, 2: 0.0, 3: 0.0}, SAMPLE_CHECKLIST)
     assert reward_pit == pytest.approx(1.35 / 2.0 - 0.5 / 2.0)
     assert detail_pit["pitfalls_hit"] == 1
+
+    # 70/30 blend with holistic score preserves non-zero variance even when checklist_reward is 0.
+    assert combine_rubric_reward(0.0, 40.0, holistic_weight=0.3) == pytest.approx(0.12)
+    assert combine_rubric_reward(0.5, None, holistic_weight=0.3) == pytest.approx(0.5)
 
 
 def test_rubric_update_parse_and_prune_with_minimum_active_guard():

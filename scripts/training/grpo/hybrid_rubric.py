@@ -191,6 +191,17 @@ def train_one_halo_epoch(
             }
         )
 
+    non_degenerate = sum(
+        1 for row in rendered_rows if len(row["rewards"]) >= 2 and max(row["rewards"]) > min(row["rewards"])
+    )
+    logger.info(
+        "Epoch dataset ready: %d groups (%d non-degenerate), rewards=%s",
+        len(rendered_rows),
+        non_degenerate,
+        [[round(r, 3) for r in row["rewards"]] for row in rendered_rows[:4]],
+    )
+    drop_degenerate = non_degenerate > 0
+
     train_dataset = datasets.Dataset.from_list(rendered_rows)
     base_model = AutoModelForCausalLM.from_pretrained(
         model_name_or_path,
@@ -231,7 +242,7 @@ def train_one_halo_epoch(
         loss_type=loss_type,
         min_log_prob=min_log_prob,
         use_chunked_grpo_logprobs=True,
-        drop_degenerate_groups=True,
+        drop_degenerate_groups=drop_degenerate,
         logging_steps=1,
         logging_first_step=True,
         save_strategy="no",

@@ -180,7 +180,8 @@ def main() -> None:
                 "row_id": task["row_id"],
                 "domain": task.get("domain", ""),
                 "sample": sample_idx,
-                "rubric_reward": float(reward),
+                "rubric_reward": float(detail.get("checklist_reward", reward)),
+                "combined_reward": float(reward),
                 "items_frac": float(detail.get("items_frac", 0.0)),
                 "pitfalls_hit": int(detail.get("pitfalls_hit", 0)),
                 "holistic_score": detail.get("holistic_score"),
@@ -199,6 +200,7 @@ def main() -> None:
 
     valid = [r for r in records if r["valid"]]
     rewards = [r["rubric_reward"] for r in valid]
+    combined = [r["combined_reward"] for r in valid]
     holistics = [float(r["holistic_score"]) for r in valid if r.get("holistic_score") is not None]
     by_case: dict[str, list[float]] = {}
     by_domain: dict[str, list[float]] = {}
@@ -218,6 +220,7 @@ def main() -> None:
         "mean_rubric_reward": statistics.mean(rewards) if rewards else 0.0,
         "median_rubric_reward": statistics.median(rewards) if rewards else 0.0,
         "stdev_rubric_reward": statistics.stdev(rewards) if len(rewards) > 1 else 0.0,
+        "mean_combined_reward": statistics.mean(combined) if combined else 0.0,
         "mean_items_frac": statistics.mean(r["items_frac"] for r in valid) if valid else 0.0,
         "mean_holistic_score": statistics.mean(holistics) if holistics else None,
         "mean_pitfalls_hit": statistics.mean(r["pitfalls_hit"] for r in valid) if valid else 0.0,

@@ -370,6 +370,19 @@ def score_checklist_verdicts(
     }
 
 
+def combine_rubric_reward(
+    checklist_reward: float,
+    holistic_score: float | None,
+    *,
+    holistic_weight: float = 0.3,
+) -> float:
+    """Blend weighted checklist reward with normalized holistic score (70/30 by default)."""
+    if holistic_score is None or holistic_weight <= 0.0:
+        return max(0.0, min(1.0, float(checklist_reward)))
+    holistic_norm = max(0.0, min(1.0, float(holistic_score) / 100.0))
+    return max(0.0, min(1.0, (1.0 - holistic_weight) * float(checklist_reward) + holistic_weight * holistic_norm))
+
+
 def _parse_bool(value: Any) -> bool:
     if isinstance(value, bool):
         return value
@@ -529,6 +542,7 @@ async def score_one_completion(
     temperature: float = 0.2,
     reasoning_effort: str | None = "low",
     min_answer_words: int = 40,
+    holistic_weight: float = 0.3,
 ) -> tuple[float, dict[str, Any]]:
     """Score one completion against ``checklist`` with the judge LLM. Returns ``(reward, detail)``."""
     cleaned = strip_thinking(answer)
@@ -563,14 +577,19 @@ async def score_one_completion(
 
         verdict, holistic = parse_rubric_verdicts(text, len(checklist))
         if verdict is not None:
-            reward, detail = score_checklist_verdicts(verdict, checklist)
+            checklist_reward, detail = score_checklist_verdicts(verdict, checklist)
+            combined_reward = combine_rubric_reward(
+                checklist_reward, holistic, holistic_weight=holistic_weight
+            )
+            detail["checklist_reward"] = float(checklist_reward)
+            detail["combined_reward"] = float(combined_reward)
             detail["verdict"] = {str(k): float(v) for k, v in verdict.items()}
             detail["holistic_score"] = holistic
             detail["words"] = word_count
             detail["valid"] = True
             detail["attempts"] = attempt + 1
             detail.update(info)
-            return reward, detail
+            return combined_reward, detail
         last_info["parse_error"] = True
         last_info["reply_preview"] = text[:240]
 
@@ -659,6 +678,7 @@ async def score_many_completions(
     concurrency: int = 8,
     max_tokens: int = 8192,
     reasoning_effort: str | None = "low",
+    holistic_weight: float = 0.3,
 ) -> list[tuple[float, dict[str, Any]]]:
     """Score ``(sachverhalt, checklist, answer)`` tuples concurrently via an OpenAI-compatible chat endpoint."""
     key = _resolve_api_key(api_key)
@@ -678,6 +698,7 @@ async def score_many_completions(
                     url=url,
                     max_tokens=max_tokens,
                     reasoning_effort=reasoning_effort,
+                    holistic_weight=holistic_weight,
                 )
 
         return list(await asyncio.gather(*[_run(item) for item in items]))
