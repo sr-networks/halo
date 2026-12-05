@@ -22,7 +22,7 @@ import modal
 
 logger = logging.getLogger(__name__)
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[2] if modal.is_local() else Path("/workspace")
 VOLUME_NAME = "halo-hybrid-grpo-zjs"
 APP_NAME = "halo-hybrid-grpo-zjs"
 
@@ -46,11 +46,14 @@ image = (
             "TOKENIZERS_PARALLELISM": "false",
         }
     )
-    .add_local_dir(str(REPO_ROOT / "halo"), remote_path="/workspace/halo")
-    .add_local_dir(str(REPO_ROOT / "scripts"), remote_path="/workspace/scripts")
-    .add_local_dir(str(REPO_ROOT / "examples"), remote_path="/workspace/examples")
-    .add_local_dir(str(REPO_ROOT / "tests"), remote_path="/workspace/tests")
 )
+if modal.is_local():
+    image = (
+        image.add_local_dir(str(REPO_ROOT / "halo"), remote_path="/workspace/halo")
+        .add_local_dir(str(REPO_ROOT / "scripts"), remote_path="/workspace/scripts")
+        .add_local_dir(str(REPO_ROOT / "examples"), remote_path="/workspace/examples")
+        .add_local_dir(str(REPO_ROOT / "tests"), remote_path="/workspace/tests")
+    )
 
 
 def _read_local_key(var_name: str) -> str:
@@ -66,7 +69,9 @@ def _read_local_key(var_name: str) -> str:
     return ""
 
 
-def _build_runtime_secret() -> modal.Secret:
+def _build_runtime_secrets() -> list[modal.Secret]:
+    if not modal.is_local():
+        return []
     env_dict: dict[str, str] = {}
     for key in ("OPENROUTER_API_KEY", "HF_TOKEN"):
         val = _read_local_key(key)
@@ -74,7 +79,7 @@ def _build_runtime_secret() -> modal.Secret:
             env_dict[key] = val
     if "OPENROUTER_API_KEY" not in env_dict:
         raise RuntimeError("OPENROUTER_API_KEY must be set in environment or ~/.zshrc")
-    return modal.Secret.from_dict(env_dict)
+    return [modal.Secret.from_dict(env_dict)]
 
 
 @app.function(
@@ -83,7 +88,7 @@ def _build_runtime_secret() -> modal.Secret:
     cpu=8,
     memory=65536,
     volumes={"/mnt/halo": volume},
-    secrets=[_build_runtime_secret()],
+    secrets=_build_runtime_secrets(),
     timeout=4 * 3600,
 )
 def run_campaign(
