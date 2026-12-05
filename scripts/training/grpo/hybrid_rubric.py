@@ -1,0 +1,725 @@
+#!/usr/bin/env python
+"""Iterative rubric-adaptive GRPO driver built on Halo's OfflineGRPOTrainer.
+
+Supports three experimental arms over identical tasks, model, seed, and Halo GRPO updates:
+  - standard:   every epoch generates n fresh rollouts from the live policy and grades them on the full rubric.
+  - off_policy: generates n rollouts once from the base policy and reuses them with static rewards every epoch.
+  - hybrid:     generates n initial rollouts from the base policy; each subsequent epoch runs k (1-2) probe
+                rollouts from the current policy, asks the judge LLM to prune rubric items already addressed,
+                re-scores the initial off-policy rollouts on the updated rubric, and trains on the updated signal.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import gc
+import json
+import logging
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import datasets
+import torch
+from peft import LoraConfig, PeftModel
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+from halo.configs.grpo_offline import OfflineGRPOConfig
+from halo.distributed.parallelism_config import ParallelismConfig
+from halo.rewards.rubric_adaptive import (
+    DEFAULT_OPENROUTER_URL,
+    DEFAULT_RUBRIC_JUDGE_MODEL,
+    score_many_completions,
+    strip_thinking,
+    update_many_rubrics,
+)
+from halo.trainers.grpo.offline.trainer import OfflineGRPOTrainer
+
+logger = logging.getLogger(__name__)
+
+
+def load_jsonl(path: Path) -> list[dict[str, Any]]:
+    with path.open(encoding="utf-8") as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
+def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def render_prompt_text(tokenizer: Any, messages: list[dict[str, str]], *, enable_thinking: bool = False) -> str:
+    """Render a conversation prompt with deterministic thinking toggle for Qwen3-family templates."""
+    try:
+        return tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=True,
+            enable_thinking=enable_thinking,
+        )
+    except TypeError:
+        return tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+
+
+def generate_rollouts(
+    *,
+    model_name_or_path: str,
+    adapter_path: Path | None,
+    tasks: list[dict[str, Any]],
+    num_samples: int,
+    max_new_tokens: int,
+    temperature: float,
+    top_p: float,
+    batch_size: int,
+    seed: int,
+    enable_thinking: bool,
+) -> list[list[str]]:
+    """Generate ``num_samples`` completions per task on GPU using the base model plus optional LoRA adapter."""
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+    tokenizer = AutoTokenizer.from_pretrained(model_name_or_path)
+    tokenizer.padding_side = "left"
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token
+
+    model = AutoModelForCausalLM.from_pretrained(
+        model_name_or_path,
+        torch_dtype=torch.bfloat16,
+        device_map="cuda" if torch.cuda.is_available() else "cpu",
+    )
+    if adapter_path is not None:
+        model = PeftModel.from_pretrained(model, str(adapter_path))
+    model.eval()
+    model.config.use_cache = True
+
+    prompts = [render_prompt_text(tokenizer, task["messages"], enable_thinking=enable_thinking) for task in tasks]
+    expanded_prompts: list[tuple[int, str]] = [
+        (task_idx, prompt_text) for task_idx, prompt_text in enumerate(prompts) for _ in range(num_samples)
+    ]
+    results: list[list[str]] = [[] for _ in tasks]
+
+    t0 = time.time()
+    with torch.inference_mode():
+        for start in range(0, len(expanded_prompts), batch_size):
+            chunk = expanded_prompts[start : start + batch_size]
+            batch_texts = [text for _, text in chunk]
+            encoded = tokenizer(batch_texts, return_tensors="pt", padding=True, truncation=True, max_length=3584)
+            encoded = {key: val.to(model.device) for key, val in encoded.items()}
+            prompt_len = encoded["input_ids"].shape[1]
+            generated = model.generate(
+                **encoded,
+                max_new_tokens=max_new_tokens,
+                do_sample=temperature > 0.0,
+                temperature=temperature if temperature > 0.0 else None,
+                top_p=top_p if temperature > 0.0 else None,
+                pad_token_id=tokenizer.pad_token_id,
+                eos_token_id=tokenizer.eos_token_id,
+            )
+            new_tokens = generated[:, prompt_len:]
+            decoded = tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
+            for (task_idx, _), answer in zip(chunk, decoded, strict=True):
+                results[task_idx].append(strip_thinking(answer))
+
+    elapsed = time.time() - t0
+    logger.info(
+        "Generated %d rollouts (%d tasks x %d) in %.1fs (adapter=%s)",
+        len(expanded_prompts),
+        len(tasks),
+        num_samples,
+        elapsed,
+        adapter_path or "base",
+    )
+    del model
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return results
+
+
+def train_one_halo_epoch(
+    *,
+    model_name_or_path: str,
+    prev_adapter_path: Path | None,
+    dataset_jsonl: Path,
+    output_dir: Path,
+    learning_rate: float,
+    kl_beta: float,
+    lora_r: int,
+    lora_alpha: int,
+    per_device_batch_size: int,
+    grad_accum_steps: int,
+    max_prompt_length: int,
+    max_completion_length: int,
+    advantage_method: str,
+    loss_type: str,
+    min_log_prob: float,
+    seed: int,
+    enable_thinking: bool,
+    report_to: str,
+    run_name: str,
+) -> dict[str, Any]:
+    """Run one epoch of Halo's OfflineGRPOTrainer over ``dataset_jsonl`` and save the updated LoRA adapter."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    tokenizer = AutoTokenizer.from_pretrained(model_name_or_path)
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token
+
+    raw_rows = load_jsonl(dataset_jsonl)
+    rendered_rows = []
+    eos = tokenizer.eos_token or ""
+    for row in raw_rows:
+        prompt_text = render_prompt_text(tokenizer, row["prompt"], enable_thinking=enable_thinking)
+        completions_text = [f"{text}{eos}" for text in row["completions"]]
+        rendered_rows.append(
+            {
+                "prompt": prompt_text,
+                "completions": completions_text,
+                "rewards": [float(r) for r in row["rewards"]],
+            }
+        )
+
+    train_dataset = datasets.Dataset.from_list(rendered_rows)
+    base_model = AutoModelForCausalLM.from_pretrained(
+        model_name_or_path,
+        torch_dtype=torch.bfloat16,
+    )
+
+    if prev_adapter_path is not None:
+        base_model.enable_input_require_grads()
+        model: Any = PeftModel.from_pretrained(base_model, str(prev_adapter_path), is_trainable=True)
+        peft_config = None
+    else:
+        model = base_model
+        peft_config = LoraConfig(
+            r=lora_r,
+            lora_alpha=lora_alpha,
+            lora_dropout=0.05,
+            bias="none",
+            task_type="CAUSAL_LM",
+            target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+        )
+
+    training_args = OfflineGRPOConfig(
+        output_dir=str(output_dir / "trainer_out"),
+        per_device_train_batch_size=per_device_batch_size,
+        gradient_accumulation_steps=grad_accum_steps,
+        num_train_epochs=1.0,
+        learning_rate=learning_rate,
+        weight_decay=0.01,
+        lr_scheduler_type="constant",
+        warmup_steps=0,
+        bf16=True,
+        gradient_checkpointing=True,
+        gradient_checkpointing_kwargs={"use_reentrant": False},
+        max_prompt_length=max_prompt_length,
+        max_completion_length=max_completion_length,
+        kl_beta=kl_beta,
+        advantage_method=advantage_method,
+        loss_type=loss_type,
+        min_log_prob=min_log_prob,
+        use_chunked_grpo_logprobs=True,
+        drop_degenerate_groups=True,
+        logging_steps=1,
+        logging_first_step=True,
+        save_strategy="no",
+        eval_strategy="no",
+        report_to=report_to,
+        run_name=run_name,
+        remove_unused_columns=False,
+        dataloader_drop_last=False,
+        seed=seed,
+        dataset_num_proc=1,
+    )
+
+    t0 = time.time()
+    trainer = OfflineGRPOTrainer(
+        model=model,
+        args=training_args,
+        train_dataset=train_dataset,
+        eval_dataset=None,
+        processing_class=tokenizer,
+        peft_config=peft_config,
+        parallelism_config=ParallelismConfig(),
+    )
+    train_result = trainer.train()
+    adapter_dir = output_dir / "adapter"
+    adapter_dir.mkdir(parents=True, exist_ok=True)
+    trainer.save_model(str(adapter_dir))
+    elapsed = time.time() - t0
+
+    metrics = {
+        "train_loss": float(train_result.training_loss),
+        "global_step": int(train_result.global_step),
+        "train_seconds": elapsed,
+        "log_history": trainer.state.log_history,
+    }
+    (output_dir / "train_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    logger.info(
+        "Halo OfflineGRPOTrainer epoch finished: loss=%.4f steps=%d elapsed=%.1fs -> %s",
+        metrics["train_loss"],
+        metrics["global_step"],
+        elapsed,
+        adapter_dir,
+    )
+    del trainer, model
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return metrics
+
+
+def _run_train_subprocess(args: argparse.Namespace, *, epoch: int, prev_adapter: Path | None, dataset_path: Path, epoch_dir: Path) -> dict[str, Any]:
+    """Run one Halo OfflineGRPOTrainer epoch in a clean subprocess so GPU memory and Accelerate state reset cleanly."""
+    cmd = [
+        sys.executable,
+        str(Path(__file__).resolve()),
+        "--subcommand",
+        "train_epoch",
+        "--model",
+        args.model,
+        "--dataset-jsonl",
+        str(dataset_path),
+        "--epoch-dir",
+        str(epoch_dir),
+        "--learning-rate",
+        str(args.learning_rate),
+        "--kl-beta",
+        str(args.kl_beta),
+        "--lora-r",
+        str(args.lora_r),
+        "--lora-alpha",
+        str(args.lora_alpha),
+        "--per-device-batch-size",
+        str(args.per_device_batch_size),
+        "--grad-accum-steps",
+        str(args.grad_accum_steps),
+        "--max-prompt-length",
+        str(args.max_prompt_length),
+        "--max-completion-length",
+        str(args.max_completion_length),
+        "--advantage-method",
+        args.advantage_method,
+        "--loss-type",
+        args.loss_type,
+        "--min-log-prob",
+        str(args.min_log_prob),
+        "--seed",
+        str(args.seed + epoch * 97),
+        "--report-to",
+        args.report_to,
+        "--run-name",
+        f"{args.run_name}-ep{epoch}",
+    ]
+    if prev_adapter is not None:
+        cmd.extend(["--prev-adapter", str(prev_adapter)])
+    if args.enable_thinking:
+        cmd.append("--enable-thinking")
+    subprocess.run(cmd, check=True)
+    return json.loads((epoch_dir / "train_metrics.json").read_text(encoding="utf-8"))
+
+
+def _score_rollout_groups(
+    tasks: list[dict[str, Any]],
+    rollouts_per_task: list[list[str]],
+    rubrics_per_task: list[list[dict[str, Any]]],
+    *,
+    judge_model: str,
+    judge_url: str,
+    judge_concurrency: int,
+    reasoning_effort: str,
+) -> tuple[list[list[float]], list[list[dict[str, Any]]]]:
+    flat_items: list[tuple[str, list[dict[str, Any]], str]] = []
+    spans: list[tuple[int, int]] = []
+    for task, rollouts, rubric in zip(tasks, rollouts_per_task, rubrics_per_task, strict=True):
+        start = len(flat_items)
+        for ans in rollouts:
+            flat_items.append((task["sachverhalt"], rubric, ans))
+        spans.append((start, len(flat_items)))
+
+    scored = asyncio.run(
+        score_many_completions(
+            flat_items,
+            model=judge_model,
+            url=judge_url,
+            concurrency=judge_concurrency,
+            reasoning_effort=reasoning_effort,
+        )
+    )
+    rewards_per_task: list[list[float]] = []
+    details_per_task: list[list[dict[str, Any]]] = []
+    for start, end in spans:
+        group = scored[start:end]
+        rewards_per_task.append([r for r, _ in group])
+        details_per_task.append([d for _, d in group])
+    return rewards_per_task, details_per_task
+
+
+def _usage_cost(details: list[dict[str, Any]]) -> float:
+    return sum(float(d.get("usage", {}).get("cost", 0.0) or 0.0) for d in details)
+
+
+def run_experiment(args: argparse.Namespace) -> None:
+    tasks = load_jsonl(args.tasks_jsonl)
+    if args.max_tasks:
+        tasks = tasks[: args.max_tasks]
+    run_dir = args.output_dir
+    run_dir.mkdir(parents=True, exist_ok=True)
+    logger.info(
+        "Starting Halo %s GRPO experiment: %d tasks, %d epochs, n=%d, probe_k=%d, model=%s",
+        args.mode,
+        len(tasks),
+        args.epochs,
+        args.num_rollouts,
+        args.probe_rollouts,
+        args.model,
+    )
+
+    initial_rubrics = [list(task["checklist"]) for task in tasks]
+    active_rubrics = [list(task["checklist"]) for task in tasks]
+
+    epoch0_dir = run_dir / "epoch_0"
+    shared_dir = args.shared_epoch0_dir
+
+    # Epoch 0: shared base rollout generation, initial full-rubric grading, and first Halo update.
+    if shared_dir is not None and (shared_dir / "rollouts.json").exists() and (shared_dir / "adapter").exists():
+        logger.info("Reusing shared Epoch-0 pool and adapter from %s", shared_dir)
+        if epoch0_dir != shared_dir:
+            if epoch0_dir.exists():
+                shutil.rmtree(epoch0_dir)
+            shutil.copytree(shared_dir, epoch0_dir)
+        initial_rollouts = json.loads((epoch0_dir / "rollouts.json").read_text(encoding="utf-8"))
+        epoch0_summary = json.loads((epoch0_dir / "epoch_summary.json").read_text(encoding="utf-8"))
+    else:
+        epoch0_dir.mkdir(parents=True, exist_ok=True)
+        initial_rollouts = generate_rollouts(
+            model_name_or_path=args.model,
+            adapter_path=None,
+            tasks=tasks,
+            num_samples=args.num_rollouts,
+            max_new_tokens=args.max_new_tokens,
+            temperature=args.temperature,
+            top_p=args.top_p,
+            batch_size=args.gen_batch_size,
+            seed=args.seed,
+            enable_thinking=args.enable_thinking,
+        )
+        (epoch0_dir / "rollouts.json").write_text(json.dumps(initial_rollouts, ensure_ascii=False), encoding="utf-8")
+
+        rewards0, details0 = _score_rollout_groups(
+            tasks,
+            initial_rollouts,
+            initial_rubrics,
+            judge_model=args.judge_model,
+            judge_url=args.judge_url,
+            judge_concurrency=args.judge_concurrency,
+            reasoning_effort=args.judge_reasoning_effort,
+        )
+        (epoch0_dir / "judge_details.json").write_text(json.dumps(details0, ensure_ascii=False), encoding="utf-8")
+
+        ds_rows0 = [
+            {"row_id": task["row_id"], "prompt": task["messages"], "completions": comps, "rewards": rews}
+            for task, comps, rews in zip(tasks, initial_rollouts, rewards0, strict=True)
+        ]
+        ds_path0 = epoch0_dir / "train_dataset.jsonl"
+        write_jsonl(ds_path0, ds_rows0)
+
+        train_metrics0 = _run_train_subprocess(
+            args, epoch=0, prev_adapter=None, dataset_path=ds_path0, epoch_dir=epoch0_dir
+        )
+        flat_rewards0 = [r for grp in rewards0 for r in grp]
+        flat_details0 = [d for grp in details0 for d in grp]
+        epoch0_summary = {
+            "epoch": 0,
+            "mode": args.mode,
+            "new_rollouts_generated": len(flat_rewards0),
+            "judge_calls": len(flat_rewards0),
+            "judge_cost_usd": _usage_cost(flat_details0),
+            "mean_reward": statistics.mean(flat_rewards0) if flat_rewards0 else 0.0,
+            "mean_active_rubric_items": statistics.mean(len(r) for r in initial_rubrics),
+            "train_loss": train_metrics0["train_loss"],
+            "global_step": train_metrics0["global_step"],
+            "train_seconds": train_metrics0["train_seconds"],
+        }
+        (epoch0_dir / "epoch_summary.json").write_text(json.dumps(epoch0_summary, indent=2), encoding="utf-8")
+        if shared_dir is not None and shared_dir != epoch0_dir:
+            if shared_dir.exists():
+                shutil.rmtree(shared_dir)
+            shutil.copytree(epoch0_dir, shared_dir)
+
+    history = [epoch0_summary]
+    prev_adapter = epoch0_dir / "adapter"
+
+    for epoch in range(1, args.epochs):
+        epoch_dir = run_dir / f"epoch_{epoch}"
+        epoch_dir.mkdir(parents=True, exist_ok=True)
+        logger.info("=== Mode=%s | Epoch %d/%d ===", args.mode, epoch, args.epochs - 1)
+
+        if args.mode == "standard":
+            rollouts = generate_rollouts(
+                model_name_or_path=args.model,
+                adapter_path=prev_adapter,
+                tasks=tasks,
+                num_samples=args.num_rollouts,
+                max_new_tokens=args.max_new_tokens,
+                temperature=args.temperature,
+                top_p=args.top_p,
+                batch_size=args.gen_batch_size,
+                seed=args.seed + epoch * 1000,
+                enable_thinking=args.enable_thinking,
+            )
+            (epoch_dir / "rollouts.json").write_text(json.dumps(rollouts, ensure_ascii=False), encoding="utf-8")
+            rewards, details = _score_rollout_groups(
+                tasks,
+                rollouts,
+                initial_rubrics,
+                judge_model=args.judge_model,
+                judge_url=args.judge_url,
+                judge_concurrency=args.judge_concurrency,
+                reasoning_effort=args.judge_reasoning_effort,
+            )
+            (epoch_dir / "judge_details.json").write_text(json.dumps(details, ensure_ascii=False), encoding="utf-8")
+            ds_rows = [
+                {"row_id": task["row_id"], "prompt": task["messages"], "completions": comps, "rewards": rews}
+                for task, comps, rews in zip(tasks, rollouts, rewards, strict=True)
+            ]
+            ds_path = epoch_dir / "train_dataset.jsonl"
+            write_jsonl(ds_path, ds_rows)
+            flat_rewards = [r for grp in rewards for r in grp]
+            flat_details = [d for grp in details for d in grp]
+            new_rollouts_count = len(flat_rewards)
+            judge_calls = len(flat_rewards)
+            judge_cost = _usage_cost(flat_details)
+            mean_rubric_len = statistics.mean(len(r) for r in initial_rubrics)
+            extra_summary: dict[str, Any] = {}
+
+        elif args.mode == "off_policy":
+            ds_path = epoch_dir / "train_dataset.jsonl"
+            shutil.copyfile(epoch0_dir / "train_dataset.jsonl", ds_path)
+            ds_rows = load_jsonl(ds_path)
+            flat_rewards = [float(r) for row in ds_rows for r in row["rewards"]]
+            new_rollouts_count = 0
+            judge_calls = 0
+            judge_cost = 0.0
+            mean_rubric_len = statistics.mean(len(r) for r in initial_rubrics)
+            extra_summary = {}
+
+        elif args.mode == "hybrid":
+            # 1. Run k (1-2) probe rollouts per task with current policy.
+            probes = generate_rollouts(
+                model_name_or_path=args.model,
+                adapter_path=prev_adapter,
+                tasks=tasks,
+                num_samples=args.probe_rollouts,
+                max_new_tokens=args.max_new_tokens,
+                temperature=args.temperature,
+                top_p=args.top_p,
+                batch_size=args.gen_batch_size,
+                seed=args.seed + epoch * 1000,
+                enable_thinking=args.enable_thinking,
+            )
+            (epoch_dir / "probe_rollouts.json").write_text(json.dumps(probes, ensure_ascii=False), encoding="utf-8")
+
+            # 2. Ask judge to inspect probes and prune rubric items already addressed by the current policy.
+            update_inputs = [
+                (task["sachverhalt"], cur_rubric, task_probes)
+                for task, cur_rubric, task_probes in zip(tasks, active_rubrics, probes, strict=True)
+            ]
+            update_results = asyncio.run(
+                update_many_rubrics(
+                    update_inputs,
+                    model=args.judge_model,
+                    url=args.judge_url,
+                    concurrency=args.judge_concurrency,
+                    reasoning_effort=args.judge_reasoning_effort,
+                    min_active_items=args.min_active_rubric_items,
+                )
+            )
+            rubric_records = []
+            new_active_rubrics: list[list[dict[str, Any]]] = []
+            update_infos: list[dict[str, Any]] = []
+            addressed_counts: list[int] = []
+            for task, (upd, info) in zip(tasks, update_results, strict=True):
+                new_active_rubrics.append(upd.updated_checklist)
+                update_infos.append(info)
+                addressed_counts.append(len(upd.addressed_indices))
+                rubric_records.append(
+                    {
+                        "row_id": task["row_id"],
+                        "prev_items": len(upd.addressed_indices) + len(upd.remaining_indices),
+                        "addressed_indices": upd.addressed_indices,
+                        "remaining_indices": upd.remaining_indices,
+                        "active_items": len(upd.updated_checklist),
+                        "fallback_applied": upd.fallback_applied,
+                        "summary": upd.summary,
+                        "updated_checklist": upd.updated_checklist,
+                    }
+                )
+            active_rubrics = new_active_rubrics
+            (epoch_dir / "rubric_updates.json").write_text(
+                json.dumps(rubric_records, indent=2, ensure_ascii=False), encoding="utf-8"
+            )
+
+            # 3. Re-score the OLD initial rollouts against the UPDATED rubric so signal focuses on uncorrected errors.
+            rewards, details = _score_rollout_groups(
+                tasks,
+                initial_rollouts,
+                active_rubrics,
+                judge_model=args.judge_model,
+                judge_url=args.judge_url,
+                judge_concurrency=args.judge_concurrency,
+                reasoning_effort=args.judge_reasoning_effort,
+            )
+            (epoch_dir / "judge_details.json").write_text(json.dumps(details, ensure_ascii=False), encoding="utf-8")
+
+            ds_rows = [
+                {"row_id": task["row_id"], "prompt": task["messages"], "completions": comps, "rewards": rews}
+                for task, comps, rews in zip(tasks, initial_rollouts, rewards, strict=True)
+            ]
+            ds_path = epoch_dir / "train_dataset.jsonl"
+            write_jsonl(ds_path, ds_rows)
+
+            flat_rewards = [r for grp in rewards for r in grp]
+            flat_details = [d for grp in details for d in grp]
+            new_rollouts_count = sum(len(p) for p in probes)
+            judge_calls = len(update_infos) + len(flat_rewards)
+            judge_cost = _usage_cost(update_infos) + _usage_cost(flat_details)
+            mean_rubric_len = statistics.mean(len(r) for r in active_rubrics)
+            extra_summary = {
+                "mean_items_pruned_this_epoch": statistics.mean(addressed_counts) if addressed_counts else 0.0,
+                "total_items_pruned_this_epoch": sum(addressed_counts),
+            }
+        else:
+            raise ValueError(f"Unsupported mode: {args.mode!r}")
+
+        train_metrics = _run_train_subprocess(
+            args, epoch=epoch, prev_adapter=prev_adapter, dataset_path=ds_path, epoch_dir=epoch_dir
+        )
+        prev_adapter = epoch_dir / "adapter"
+
+        ep_summary = {
+            "epoch": epoch,
+            "mode": args.mode,
+            "new_rollouts_generated": new_rollouts_count,
+            "judge_calls": judge_calls,
+            "judge_cost_usd": judge_cost,
+            "mean_reward": statistics.mean(flat_rewards) if flat_rewards else 0.0,
+            "mean_active_rubric_items": mean_rubric_len,
+            "train_loss": train_metrics["train_loss"],
+            "global_step": train_metrics["global_step"],
+            "train_seconds": train_metrics["train_seconds"],
+            **extra_summary,
+        }
+        (epoch_dir / "epoch_summary.json").write_text(json.dumps(ep_summary, indent=2), encoding="utf-8")
+        history.append(ep_summary)
+        logger.info("Epoch %d summary: %s", epoch, json.dumps(ep_summary))
+
+    final_summary = {
+        "mode": args.mode,
+        "model": args.model,
+        "num_tasks": len(tasks),
+        "epochs": args.epochs,
+        "num_rollouts": args.num_rollouts,
+        "probe_rollouts": args.probe_rollouts if args.mode == "hybrid" else 0,
+        "total_rollouts_generated": sum(item["new_rollouts_generated"] for item in history),
+        "total_judge_calls": sum(item["judge_calls"] for item in history),
+        "total_judge_cost_usd": sum(item["judge_cost_usd"] for item in history),
+        "final_adapter": str(prev_adapter),
+        "epochs_history": history,
+    }
+    (run_dir / "run_summary.json").write_text(json.dumps(final_summary, indent=2), encoding="utf-8")
+    logger.info("Finished %s run: total_rollouts=%d, judge_cost=$%.4f", args.mode, final_summary["total_rollouts_generated"], final_summary["total_judge_cost_usd"])
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--subcommand", choices=["run", "train_epoch"], default="run")
+    parser.add_argument("--mode", choices=["standard", "off_policy", "hybrid"], default="hybrid")
+    parser.add_argument("--model", default="Qwen/Qwen3-1.7B")
+    parser.add_argument("--tasks-jsonl", type=Path, default=None)
+    parser.add_argument("--output-dir", type=Path, default=None)
+    parser.add_argument("--shared-epoch0-dir", type=Path, default=None)
+    parser.add_argument("--max-tasks", type=int, default=None)
+    parser.add_argument("--epochs", type=int, default=4)
+    parser.add_argument("--num-rollouts", type=int, default=8)
+    parser.add_argument("--probe-rollouts", type=int, default=2)
+    parser.add_argument("--min-active-rubric-items", type=int, default=2)
+    parser.add_argument("--max-new-tokens", type=int, default=1536)
+    parser.add_argument("--temperature", type=float, default=0.8)
+    parser.add_argument("--top-p", type=float, default=0.95)
+    parser.add_argument("--gen-batch-size", type=int, default=16)
+    parser.add_argument("--judge-model", default=DEFAULT_RUBRIC_JUDGE_MODEL)
+    parser.add_argument("--judge-url", default=DEFAULT_OPENROUTER_URL)
+    parser.add_argument("--judge-concurrency", type=int, default=8)
+    parser.add_argument("--judge-reasoning-effort", default="low")
+    parser.add_argument("--learning-rate", type=float, default=2.0e-5)
+    parser.add_argument("--kl-beta", type=float, default=0.04)
+    parser.add_argument("--lora-r", type=int, default=32)
+    parser.add_argument("--lora-alpha", type=int, default=64)
+    parser.add_argument("--per-device-batch-size", type=int, default=2)
+    parser.add_argument("--grad-accum-steps", type=int, default=4)
+    parser.add_argument("--max-prompt-length", type=int, default=3072)
+    parser.add_argument("--max-completion-length", type=int, default=1600)
+    parser.add_argument("--advantage-method", default="quantile_norm")
+    parser.add_argument("--loss-type", default="dapo")
+    parser.add_argument("--min-log-prob", type=float, default=-3.0)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--enable-thinking", action="store_true")
+    parser.add_argument("--report-to", default="none")
+    parser.add_argument("--run-name", default="halo-hybrid-grpo")
+
+    # Internal train_epoch arguments
+    parser.add_argument("--dataset-jsonl", type=Path, default=None)
+    parser.add_argument("--epoch-dir", type=Path, default=None)
+    parser.add_argument("--prev-adapter", type=Path, default=None)
+    return parser
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    args = build_parser().parse_args()
+    if args.subcommand == "train_epoch":
+        if args.dataset_jsonl is None or args.epoch_dir is None:
+            raise ValueError("--dataset-jsonl and --epoch-dir are required for train_epoch")
+        train_one_halo_epoch(
+            model_name_or_path=args.model,
+            prev_adapter_path=args.prev_adapter,
+            dataset_jsonl=args.dataset_jsonl,
+            output_dir=args.epoch_dir,
+            learning_rate=args.learning_rate,
+            kl_beta=args.kl_beta,
+            lora_r=args.lora_r,
+            lora_alpha=args.lora_alpha,
+            per_device_batch_size=args.per_device_batch_size,
+            grad_accum_steps=args.grad_accum_steps,
+            max_prompt_length=args.max_prompt_length,
+            max_completion_length=args.max_completion_length,
+            advantage_method=args.advantage_method,
+            loss_type=args.loss_type,
+            min_log_prob=args.min_log_prob,
+            seed=args.seed,
+            enable_thinking=args.enable_thinking,
+            report_to=args.report_to,
+            run_name=args.run_name,
+        )
+        return
+
+    if args.tasks_jsonl is None or args.output_dir is None:
+        raise ValueError("--tasks-jsonl and --output-dir are required")
+    run_experiment(args)
+
+
+if __name__ == "__main__":
+    main()

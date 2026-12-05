@@ -1,0 +1,283 @@
+#!/usr/bin/env python
+"""Run the Halo Standard vs Off-Policy vs Hybrid Rubric-Adaptive GRPO suite on Modal (1x H100).
+
+Uses Halo's official Hopper image with this repository's local checkout overlaid onto /workspace so every
+experiment runs the modified Halo code and OfflineGRPOTrainer.
+
+Usage (from repo root):
+    uv run --no-project --with modal modal run scripts/modal/run_hybrid_grpo_modal.py \
+        --data-dir /tmp/halo_zjs_hybrid_data --epochs 4 --num-rollouts 8 --probe-rollouts 2
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import subprocess
+from pathlib import Path
+
+import modal
+
+logger = logging.getLogger(__name__)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+VOLUME_NAME = "halo-hybrid-grpo-zjs"
+APP_NAME = "halo-hybrid-grpo-zjs"
+
+app = modal.App(APP_NAME)
+volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True, version=2)
+
+# Overlay only the files Halo needs at runtime so image builds stay fast and clean.
+image = (
+    modal.Image.from_registry("public.ecr.aws/whitecircle/halo:hopper-1.3.0")
+    .entrypoint([])
+    .env(
+        {
+            "PYTHONPATH": "/workspace",
+            "HALO_IN_CONTAINER": "1",
+            "CUDA_DEVICE_MAX_CONNECTIONS": "1",
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+            "HF_HOME": "/mnt/halo/hf",
+            "HF_DATASETS_CACHE": "/mnt/halo/hf/datasets",
+            "TMPDIR": "/mnt/halo/tmp",
+            "HALO_DATA_ROOT": "/mnt/halo",
+            "TOKENIZERS_PARALLELISM": "false",
+        }
+    )
+    .add_local_dir(str(REPO_ROOT / "halo"), remote_path="/workspace/halo")
+    .add_local_dir(str(REPO_ROOT / "scripts"), remote_path="/workspace/scripts")
+    .add_local_dir(str(REPO_ROOT / "examples"), remote_path="/workspace/examples")
+    .add_local_dir(str(REPO_ROOT / "tests"), remote_path="/workspace/tests")
+)
+
+
+def _read_local_key(var_name: str) -> str:
+    val = os.getenv(var_name)
+    if val:
+        return val
+    zshrc = Path.home() / ".zshrc"
+    if zshrc.exists():
+        text = zshrc.read_text(encoding="utf-8", errors="ignore")
+        matches = re.findall(rf"^\s*export\s+{re.escape(var_name)}=([^\s\n]+)", text, re.MULTILINE)
+        if matches:
+            return matches[-1].strip("'\"")
+    return ""
+
+
+def _build_runtime_secret() -> modal.Secret:
+    env_dict: dict[str, str] = {}
+    for key in ("OPENROUTER_API_KEY", "HF_TOKEN"):
+        val = _read_local_key(key)
+        if val:
+            env_dict[key] = val
+    if "OPENROUTER_API_KEY" not in env_dict:
+        raise RuntimeError("OPENROUTER_API_KEY must be set in environment or ~/.zshrc")
+    return modal.Secret.from_dict(env_dict)
+
+
+@app.function(
+    image=image,
+    gpu="H100",
+    cpu=8,
+    memory=65536,
+    volumes={"/mnt/halo": volume},
+    secrets=[_build_runtime_secret()],
+    timeout=4 * 3600,
+)
+def run_campaign(
+    *,
+    campaign_id: str,
+    model: str,
+    epochs: int,
+    num_rollouts: int,
+    probe_rollouts: int,
+    max_tasks: int,
+    max_new_tokens: int,
+    learning_rate: float,
+    kl_beta: float,
+    judge_model: str,
+    benger_judge_model: str,
+    eval_samples: int,
+    seed: int,
+    modes_csv: str,
+) -> dict:
+    """Execute the requested GRPO arms inside Halo's container and evaluate every final checkpoint on Benchathon."""
+    for subdir in ("hf", "hf/datasets", "tmp", "data", "runs"):
+        (Path("/mnt/halo") / subdir).mkdir(parents=True, exist_ok=True)
+    os.chdir("/workspace")
+
+    # Verify in-image CPU unit tests for our new module before spending GPU time.
+    subprocess.run(
+        ["pytest", "-q", "tests/cpu/rewards/test_rubric_adaptive.py", "tests/cpu/conventions/test_import_layering.py"],
+        check=True,
+    )
+
+    tasks_jsonl = Path("/mnt/halo/data/zjs_train_tasks.jsonl")
+    bench_jsonl = Path("/mnt/halo/data/benchathon_eval.jsonl")
+    if not tasks_jsonl.exists() or not bench_jsonl.exists():
+        raise FileNotFoundError(f"Expected staged datasets in /mnt/halo/data/: {tasks_jsonl}, {bench_jsonl}")
+
+    campaign_dir = Path("/mnt/halo/runs") / campaign_id
+    shared_epoch0 = campaign_dir / "shared_epoch0"
+    eval_dir = campaign_dir / "benchathon_eval"
+    campaign_dir.mkdir(parents=True, exist_ok=True)
+    eval_dir.mkdir(parents=True, exist_ok=True)
+
+    modes = [m.strip() for m in modes_csv.split(",") if m.strip()]
+    arm_summaries: dict[str, dict] = {}
+
+    for mode in modes:
+        arm_dir = campaign_dir / mode
+        cmd = [
+            "python",
+            "-u",
+            "scripts/training/grpo/hybrid_rubric.py",
+            "--mode",
+            mode,
+            "--model",
+            model,
+            "--tasks-jsonl",
+            str(tasks_jsonl),
+            "--output-dir",
+            str(arm_dir),
+            "--shared-epoch0-dir",
+            str(shared_epoch0),
+            "--epochs",
+            str(epochs),
+            "--num-rollouts",
+            str(num_rollouts),
+            "--probe-rollouts",
+            str(probe_rollouts),
+            "--max-new-tokens",
+            str(max_new_tokens),
+            "--learning-rate",
+            str(learning_rate),
+            "--kl-beta",
+            str(kl_beta),
+            "--judge-model",
+            judge_model,
+            "--seed",
+            str(seed),
+            "--run-name",
+            f"{campaign_id}-{mode}",
+        ]
+        if max_tasks > 0:
+            cmd.extend(["--max-tasks", str(max_tasks)])
+        subprocess.run(cmd, check=True)
+        volume.commit()
+        arm_summaries[mode] = json.loads((arm_dir / "run_summary.json").read_text(encoding="utf-8"))
+
+    # Evaluate base model + final checkpoint of each completed arm on Benchathon 15 cases (BenGER 100-pt rubric).
+    eval_targets: list[tuple[str, Path | None]] = [("base", None)]
+    for mode in modes:
+        final_adapter = Path(arm_summaries[mode]["final_adapter"])
+        eval_targets.append((mode, final_adapter))
+
+    eval_summaries: dict[str, dict] = {}
+    for label, adapter_path in eval_targets:
+        summary_file = eval_dir / f"benchathon_{label}_summary.json"
+        if label == "base" and summary_file.exists():
+            eval_summaries[label] = json.loads(summary_file.read_text(encoding="utf-8"))
+            continue
+        eval_cmd = [
+            "python",
+            "-u",
+            "scripts/eval/eval_benchathon_benger.py",
+            "--model",
+            model,
+            "--rows-jsonl",
+            str(bench_jsonl),
+            "--out-dir",
+            str(eval_dir),
+            "--label",
+            label,
+            "--samples",
+            str(eval_samples),
+            "--max-new-tokens",
+            str(max(max_new_tokens, 2048)),
+            "--seed",
+            str(seed),
+            "--judge-model",
+            benger_judge_model,
+        ]
+        if adapter_path is not None:
+            eval_cmd.extend(["--adapter", str(adapter_path)])
+        subprocess.run(eval_cmd, check=True)
+        volume.commit()
+        eval_summaries[label] = json.loads(summary_file.read_text(encoding="utf-8"))
+
+    report = {
+        "campaign_id": campaign_id,
+        "model": model,
+        "epochs": epochs,
+        "num_rollouts": num_rollouts,
+        "probe_rollouts": probe_rollouts,
+        "judge_model": judge_model,
+        "benger_judge_model": benger_judge_model,
+        "arms": arm_summaries,
+        "benchathon_eval": eval_summaries,
+    }
+    (campaign_dir / "campaign_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    volume.commit()
+    return report
+
+
+@app.local_entrypoint()
+def main(
+    data_dir: str = "/tmp/halo_zjs_hybrid_data",
+    campaign_id: str = "qwen3-1.7b-zjs-v1",
+    model: str = "Qwen/Qwen3-1.7B",
+    epochs: int = 4,
+    num_rollouts: int = 8,
+    probe_rollouts: int = 2,
+    max_tasks: int = 0,
+    max_new_tokens: int = 1536,
+    learning_rate: float = 2.0e-5,
+    kl_beta: float = 0.04,
+    judge_model: str = "meta/muse-spark-1.3-contributor",
+    benger_judge_model: str = "openai/gpt-5.4-mini",
+    eval_samples: int = 2,
+    seed: int = 42,
+    modes: str = "standard,off_policy,hybrid",
+    out_report: str = "/tmp/halo_hybrid_campaign_report.json",
+) -> None:
+    local_data = Path(data_dir)
+    with volume.batch_upload(force=True) as batch:
+        for fname in ("zjs_train_tasks.jsonl", "benchathon_eval.jsonl", "manifest.json"):
+            fpath = local_data / fname
+            if fpath.exists():
+                batch.put_file(fpath, f"/data/{fname}")
+
+    report = run_campaign.remote(
+        campaign_id=campaign_id,
+        model=model,
+        epochs=epochs,
+        num_rollouts=num_rollouts,
+        probe_rollouts=probe_rollouts,
+        max_tasks=max_tasks,
+        max_new_tokens=max_new_tokens,
+        learning_rate=learning_rate,
+        kl_beta=kl_beta,
+        judge_model=judge_model,
+        benger_judge_model=benger_judge_model,
+        eval_samples=eval_samples,
+        seed=seed,
+        modes_csv=modes,
+    )
+    Path(out_report).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    for label, ev in report["benchathon_eval"].items():
+        arm = report["arms"].get(label, {})
+        rollouts = arm.get("total_rollouts_generated", 0)
+        jcost = arm.get("total_judge_cost_usd", 0.0)
+        logger.info(
+            "RESULT %-12s | benchathon_mean=%.2f median=%.2f pass=%.1f%% | rollouts=%d judge_cost=$%.3f",
+            label,
+            ev["mean_score"],
+            ev["median_score"],
+            ev["pass_rate"] * 100.0,
+            rollouts,
+            jcost,
+        )
