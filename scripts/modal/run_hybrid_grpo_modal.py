@@ -14,7 +14,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import re
 import subprocess
 from pathlib import Path
 
@@ -25,9 +24,11 @@ logger = logging.getLogger(__name__)
 REPO_ROOT = Path(__file__).resolve().parents[2] if modal.is_local() else Path("/workspace")
 VOLUME_NAME = "halo-hybrid-grpo-zjs"
 APP_NAME = "halo-hybrid-grpo-zjs"
+SECRET_NAME = "halo-hybrid-grpo-secrets"
 
 app = modal.App(APP_NAME)
 volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True, version=2)
+runtime_secret = modal.Secret.from_name(SECRET_NAME)
 
 # Overlay only the files Halo needs at runtime so image builds stay fast and clean.
 image = (
@@ -46,40 +47,11 @@ image = (
             "TOKENIZERS_PARALLELISM": "false",
         }
     )
+    .add_local_dir(str(REPO_ROOT / "halo"), remote_path="/workspace/halo")
+    .add_local_dir(str(REPO_ROOT / "scripts"), remote_path="/workspace/scripts")
+    .add_local_dir(str(REPO_ROOT / "examples"), remote_path="/workspace/examples")
+    .add_local_dir(str(REPO_ROOT / "tests"), remote_path="/workspace/tests")
 )
-if modal.is_local():
-    image = (
-        image.add_local_dir(str(REPO_ROOT / "halo"), remote_path="/workspace/halo")
-        .add_local_dir(str(REPO_ROOT / "scripts"), remote_path="/workspace/scripts")
-        .add_local_dir(str(REPO_ROOT / "examples"), remote_path="/workspace/examples")
-        .add_local_dir(str(REPO_ROOT / "tests"), remote_path="/workspace/tests")
-    )
-
-
-def _read_local_key(var_name: str) -> str:
-    val = os.getenv(var_name)
-    if val:
-        return val
-    zshrc = Path.home() / ".zshrc"
-    if zshrc.exists():
-        text = zshrc.read_text(encoding="utf-8", errors="ignore")
-        matches = re.findall(rf"^\s*export\s+{re.escape(var_name)}=([^\s\n]+)", text, re.MULTILINE)
-        if matches:
-            return matches[-1].strip("'\"")
-    return ""
-
-
-def _build_runtime_secrets() -> list[modal.Secret]:
-    if not modal.is_local():
-        return []
-    env_dict: dict[str, str] = {}
-    for key in ("OPENROUTER_API_KEY", "HF_TOKEN"):
-        val = _read_local_key(key)
-        if val:
-            env_dict[key] = val
-    if "OPENROUTER_API_KEY" not in env_dict:
-        raise RuntimeError("OPENROUTER_API_KEY must be set in environment or ~/.zshrc")
-    return [modal.Secret.from_dict(env_dict)]
 
 
 @app.function(
@@ -88,7 +60,7 @@ def _build_runtime_secrets() -> list[modal.Secret]:
     cpu=8,
     memory=65536,
     volumes={"/mnt/halo": volume},
-    secrets=_build_runtime_secrets(),
+    secrets=[runtime_secret],
     timeout=4 * 3600,
 )
 def run_campaign(
