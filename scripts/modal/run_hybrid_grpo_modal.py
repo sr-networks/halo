@@ -181,8 +181,6 @@ def run_campaign(
             str(eval_samples),
             "--max-new-tokens",
             str(max_new_tokens),
-            "--max-completion-length",
-            str(max_new_tokens + 64),
             "--seed",
             str(seed),
             "--judge-model",
