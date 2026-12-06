@@ -1,0 +1,46 @@
+# SFT warm-start — Qwen3-1.7B full fine-tune on 238 disjoint ZJS German legal Gutachten solutions.
+# Produces the starting policy pi_0 for the Standard vs Off-Policy vs Hybrid GRPO comparison.
+# Launch: python scripts/training/sft.py examples/sft/qwen3/qwen3-1.7b-zjs-warmstart.yaml
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3-1.7B
+
+# --- Dataset (disjoint from both ZJS RL train and ZJS lockbox held-out eval) ---
+dataset:
+  - /mnt/halo/data/zjs_sft_warmstart.jsonl
+conversation_field: messages
+assistant_message_template: "<|im_start|>assistant\n"
+test_size: 0.02
+
+# --- Training ---
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 4
+num_train_epochs: 2.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 2.0e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 5
+bf16: true
+
+# --- Sequence Length & Packing ---
+max_length: 4096
+packing: true
+
+# --- Output ---
+output_dir: /mnt/halo/models/qwen3-1.7b-zjs-sft
+save_strategy: epoch
+save_total_limit: 1
+eval_strategy: "no"
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 2
+use_peft: false

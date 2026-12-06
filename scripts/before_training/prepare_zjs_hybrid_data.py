@@ -94,14 +94,24 @@ def main() -> None:
     train_path = args.subsumption_dir / "data" / "rft" / "zjs_rl_train_449.jsonl"
     lockbox_path = args.subsumption_dir / "data" / "rft" / "zjs_rl_lockbox_45.jsonl"
     rubrics_path = args.subsumption_dir / "evaluator" / "zjs_rubrics.jsonl"
+    sft_source_path = args.subsumption_dir / "data" / "rft" / "zjs_ctxdistill_sft_8b.jsonl"
 
     tasks = build_zjs_tasks(train_path, rubrics_path, per_domain=args.per_domain, seed=args.seed)
     heldout = build_zjs_tasks(
         lockbox_path, rubrics_path, per_domain=args.heldout_per_domain, seed=f"{args.seed}/heldout"
     )
-    overlap = {t["row_id"] for t in tasks} & {t["row_id"] for t in heldout}
+    train_ids = {t["row_id"] for t in tasks}
+    heldout_ids = {t["row_id"] for t in heldout}
+    overlap = train_ids & heldout_ids
     if overlap:
         raise ValueError(f"Training and held-out sets overlap on {len(overlap)} row(s): {sorted(overlap)[:5]}")
+
+    sft_rows = []
+    if sft_source_path.exists():
+        for row in load_jsonl(sft_source_path):
+            rid = row.get("row_id")
+            if rid and rid not in train_ids and rid not in heldout_ids and row.get("messages"):
+                sft_rows.append({"messages": row["messages"]})
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     tasks_out = args.output_dir / "zjs_train_tasks.jsonl"
@@ -114,10 +124,16 @@ def main() -> None:
         for row in heldout:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
 
+    sft_out = args.output_dir / "zjs_sft_warmstart.jsonl"
+    with sft_out.open("w", encoding="utf-8") as handle:
+        for row in sft_rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
     manifest = {
         "seed": args.seed,
         "per_domain": args.per_domain,
         "heldout_per_domain": args.heldout_per_domain,
+        "sft_warmstart_count": len(sft_rows),
         "zjs_task_count": len(tasks),
         "zjs_row_ids": [t["row_id"] for t in tasks],
         "heldout_count": len(heldout),
@@ -125,7 +141,13 @@ def main() -> None:
     }
     (args.output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    logger.info("Wrote %d ZJS train tasks to %s and %d held-out rubric tasks to %s", len(tasks), tasks_out, len(heldout), heldout_out)
+    logger.info(
+        "Wrote %d SFT warm-start rows, %d ZJS RL tasks, and %d held-out rubric tasks to %s",
+        len(sft_rows),
+        len(tasks),
+        len(heldout),
+        args.output_dir,
+    )
 
 
 if __name__ == "__main__":

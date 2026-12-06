@@ -80,9 +80,11 @@ def run_campaign(
     seed: int,
     modes_csv: str,
     enable_thinking: bool = False,
+    warmstart_sft: bool = False,
+    eval_all_epochs: bool = True,
 ) -> dict:
-    """Execute the requested GRPO arms inside Halo's container and evaluate every final checkpoint on held-out tasks with task-specific rubrics."""
-    for subdir in ("hf", "hf/datasets", "tmp", "data", "runs"):
+    """Execute optional Halo SFT warm-start, run the requested GRPO arms, and evaluate on held-out task-specific rubrics."""
+    for subdir in ("hf", "hf/datasets", "tmp", "data", "models", "runs"):
         (Path("/mnt/halo") / subdir).mkdir(parents=True, exist_ok=True)
     os.chdir("/workspace")
 
@@ -91,6 +93,37 @@ def run_campaign(
         ["pytest", "-q", "tests/cpu/rewards/test_rubric_adaptive.py", "tests/cpu/conventions/test_import_layering.py"],
         check=True,
     )
+
+    active_model = model
+    if warmstart_sft:
+        sft_dir = Path("/mnt/halo/models/qwen3-1.7b-zjs-sft")
+        existing_ckpts = sorted(
+            (p for p in sft_dir.glob("checkpoint-*") if (p / "config.json").exists()),
+            key=lambda p: int(p.name.split("-")[-1]),
+        )
+        if not existing_ckpts:
+            logger.info("Running Halo SFT warm-start on disjoint ZJS solutions -> %s", sft_dir)
+            subprocess.run(
+                [
+                    "python",
+                    "-u",
+                    "scripts/training/sft.py",
+                    "examples/sft/qwen3/qwen3-1.7b-zjs-warmstart.yaml",
+                    f"--model_name_or_path={model}",
+                    f"--output_dir={sft_dir}",
+                    f"--seed={seed}",
+                ],
+                check=True,
+            )
+            volume.commit()
+            existing_ckpts = sorted(
+                (p for p in sft_dir.glob("checkpoint-*") if (p / "config.json").exists()),
+                key=lambda p: int(p.name.split("-")[-1]),
+            )
+        if not existing_ckpts:
+            raise FileNotFoundError(f"Halo SFT warm-start produced no checkpoint-* under {sft_dir}")
+        active_model = str(existing_ckpts[-1])
+        logger.info("Using Halo SFT warm-start checkpoint as pi_0: %s", active_model)
 
     tasks_jsonl = Path("/mnt/halo/data/zjs_train_tasks.jsonl")
     heldout_jsonl = Path("/mnt/halo/data/zjs_heldout_eval.jsonl")
@@ -115,7 +148,7 @@ def run_campaign(
             "--mode",
             mode,
             "--model",
-            model,
+            active_model,
             "--tasks-jsonl",
             str(tasks_jsonl),
             "--output-dir",
@@ -151,16 +184,23 @@ def run_campaign(
         volume.commit()
         arm_summaries[mode] = json.loads((arm_dir / "run_summary.json").read_text(encoding="utf-8"))
 
-    # Evaluate base model + final checkpoint of each completed arm on held-out ZJS tasks with task-specific rubrics.
-    eval_targets: list[tuple[str, Path | None]] = [("base", None)]
+    # Evaluate base policy + final checkpoints (and optionally every intermediate epoch) on held-out task-specific rubrics.
+    eval_targets: list[tuple[str, Path | None, int]] = [("base", None, eval_samples)]
+    if eval_all_epochs and (shared_epoch0 / "adapter").exists() and modes:
+        eval_targets.append(("shared_ep0", shared_epoch0 / "adapter", 1))
     for mode in modes:
+        if eval_all_epochs:
+            for ep in range(1, epochs - 1):
+                ep_adapter = campaign_dir / mode / f"epoch_{ep}" / "adapter"
+                if ep_adapter.exists():
+                    eval_targets.append((f"{mode}_ep{ep}", ep_adapter, 1))
         final_adapter = Path(arm_summaries[mode]["final_adapter"])
-        eval_targets.append((mode, final_adapter))
+        eval_targets.append((mode, final_adapter, eval_samples))
 
     eval_summaries: dict[str, dict] = {}
-    for label, adapter_path in eval_targets:
+    for label, adapter_path, n_samples in eval_targets:
         summary_file = eval_dir / f"heldout_{label}_summary.json"
-        if label == "base" and summary_file.exists():
+        if summary_file.exists():
             eval_summaries[label] = json.loads(summary_file.read_text(encoding="utf-8"))
             continue
         eval_cmd = [
@@ -168,7 +208,7 @@ def run_campaign(
             "-u",
             "scripts/eval/eval_heldout_rubric.py",
             "--model",
-            model,
+            active_model,
             "--tasks-jsonl",
             str(heldout_jsonl),
             "--out-dir",
@@ -178,7 +218,7 @@ def run_campaign(
             "--max-tasks",
             str(eval_max_tasks),
             "--samples",
-            str(eval_samples),
+            str(n_samples),
             "--max-new-tokens",
             str(max_new_tokens),
             "--seed",
@@ -196,7 +236,9 @@ def run_campaign(
 
     report = {
         "campaign_id": campaign_id,
-        "model": model,
+        "model": active_model,
+        "base_model": model,
+        "warmstart_sft": warmstart_sft,
         "epochs": epochs,
         "num_rollouts": num_rollouts,
         "probe_rollouts": probe_rollouts,
@@ -223,15 +265,17 @@ def main(
     kl_beta: float = 0.04,
     judge_model: str = "meta/muse-spark-1.3-contributor",
     eval_max_tasks: int = 30,
-    eval_samples: int = 1,
+    eval_samples: int = 2,
     seed: int = 42,
     modes: str = "standard,off_policy,hybrid",
     enable_thinking: bool = False,
+    warmstart_sft: bool = False,
+    eval_all_epochs: bool = True,
     out_report: str = "/tmp/halo_hybrid_campaign_report.json",
 ) -> None:
     local_data = Path(data_dir)
     with volume.batch_upload(force=True) as batch:
-        for fname in ("zjs_train_tasks.jsonl", "zjs_heldout_eval.jsonl", "manifest.json"):
+        for fname in ("zjs_sft_warmstart.jsonl", "zjs_train_tasks.jsonl", "zjs_heldout_eval.jsonl", "manifest.json"):
             fpath = local_data / fname
             if fpath.exists():
                 batch.put_file(fpath, f"/data/{fname}")
@@ -252,6 +296,8 @@ def main(
         seed=seed,
         modes_csv=modes,
         enable_thinking=enable_thinking,
+        warmstart_sft=warmstart_sft,
+        eval_all_epochs=eval_all_epochs,
     )
     Path(out_report).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
