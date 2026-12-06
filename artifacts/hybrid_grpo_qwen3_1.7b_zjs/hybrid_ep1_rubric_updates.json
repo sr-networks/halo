@@ -1,0 +1,2080 @@
+[
+  {
+    "row_id": "ZJS_2023_2_S276",
+    "prev_items": 16,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "active_items": 16,
+    "fallback_applied": false,
+    "summary": "Beide Versuche bleiben völlig norm- und strukturfremd ohne jede PAG/VwGO-Dogmatik; kein Checklistepunkt wird auch nur ansatzweise sauber beherrscht.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Verwaltungsrechtsweg (§ 40 Abs. 1 S. 1 VwGO) bejaht: Maßnahmen nach Art. 21, 25, 17 PAG als öffentliches Recht, keine doppelte Verfassungsunmittelbarkeit, Abgrenzung präventiv/repressiv nach objektivem Schwerpunkt bzw. Polizeizweck zugunsten Gefahrenabwehr trotz Drogenverdachts."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht eine abdrängende Sonderzuweisung nach Art. 12 POG i.V.m. § 23 EGGVG oder nach Art. 18 Abs. 2 S. 2, Abs. 3 S. 2 PAG annehmen (laut Bearbeitervermerk ausgeschlossen, einheitlicher VG-Rechtsweg)."
+      },
+      {
+        "category": "Essential",
+        "text": "Statthafte Klageart als Fortsetzungsfeststellungsklage analog § 113 Abs. 1 S. 4 VwGO bestimmt: Erledigung aller Maßnahmen vor Klageerhebung (Geldrückgabe, Spielende 20.15 Uhr, Klage 22.4.2016), daher weder Anfechtungsklage § 42 Abs. 1 noch FFK in direkter Anwendung; Streit gegen allgemeine Feststellungsklage § 43 VwGO begründet entschieden."
+      },
+      {
+        "category": "Important",
+        "text": "Verwaltungsaktqualität (§ 35 VwVfG) aller drei Maßnahmen bejaht: konkludente Duldungs-/Herausgabeverfügung in Realakten bzw. ausdrückliche Mitteilung bei Sicherstellung/Gewahrsam; Erledigung § 43 Abs. 2 VwVfG dargelegt."
+      },
+      {
+        "category": "Important",
+        "text": "Klagebefugnis analog § 42 Abs. 2 VwGO bejaht: mögliche Verletzung Art. 2 Abs. 1 GG (Adressat belastender VAe), Art. 2 Abs. 2, 104 GG (Gewahrsam), Art. 14 Abs. 1 GG (Geld), Art. 2 Abs. 1 i.V.m. Art. 1 Abs. 1 GG (Durchsuchung)."
+      },
+      {
+        "category": "Essential",
+        "text": "Besonderes Feststellungsinteresse § 113 Abs. 1 S. 4 VwGO a.E. bejaht über Rehabilitationsinteresse (Durchsuchung/Gewahrsam am Hbf, stigmatisierend, APR-Eingriff) und/oder konkrete Wiederholungsgefahr (Datei Gewalttäter Sport, regelmäßiger Stadionbesuch, Hooligan-Gruppe)."
+      },
+      {
+        "category": "Important",
+        "text": "Tiefgreifender Grundrechtseingriff / sich typischerweise kurzfristig erledigender VA als Feststellungsinteresse geprüft: Freiheitsentziehung und Durchsuchung trotz kurzer Dauer (<3 Std.) wegen Intensität bejaht; reines Präjudizinteresse für Amtshaftung § 839 BGB/Art. 34 GG als unzureichend abgelehnt."
+      },
+      {
+        "category": "Optional",
+        "text": "Vorverfahren § 68 VwGO, Frist § 74 VwGO und Form §§ 81 f. VwGO sowie objektive Klagehäufung § 44 VwGO und Passivlegitimation Freistaat Bayern (§ 78 Abs. 1 Nr. 1 VwGO analog, Art. 1 PAG, Art. 1, 4 POG) zutreffend behandelt; in Bayern kein Vorverfahren nach § 68 Abs. 1 S. 2 VwGO i.V.m. Art. 15 Abs. 2 BayAGVwGO."
+      },
+      {
+        "category": "Important",
+        "text": "Formelle Rechtmäßigkeit bejaht: sachliche Zuständigkeit Art. 2, 3 PAG (allgemeine Gefahr, Unaufschiebbarkeit samstags), örtliche Zuständigkeit Art. 3 Abs. 1 POG, Anhörung Art. 28 Abs. 1 BayVwVfG (mündlich/Gelegenheit zur Stellungnahme) oder entbehrlich Art. 28 Abs. 2 Nr. 1 / heilbar Art. 45 BayVwVfG, Formfreiheit Art. 10, 39 BayVwVfG."
+      },
+      {
+        "category": "Important",
+        "text": "Richtervorbehalt Art. 18 Abs. 1 S. 1, S. 2 PAG bei Gewahrsam als gewahrt geprüft: kein Herbeiführungsgebot, da Dauer bis 20.15 Uhr (<3 Std. ab 17.45 Uhr) kürzer als typische 3-6 Std. für Richterentscheidung, ex-ante-Prognose maßgeblich."
+      },
+      {
+        "category": "Essential",
+        "text": "Sicherstellung des Geldes nach Art. 25 Nr. 1 PAG (i.V.m. Art. 26 Abs. 1 PAG) bejaht: gegenwärtige Gefahr des Drogenkaufs für Gewalttaten beim Spiel 18.30 Uhr (Je-desto-Formel, Stückelung, Drogenwischtest Geld/Hände, Datei-Eintrag, Drogenanstieg Stadien) oder jedenfalls gleichgestellte Anscheinsgefahr ex ante; A als (Anscheins-)Störer Art. 7 Abs. 1 PAG."
+      },
+      {
+        "category": "Essential",
+        "text": "Durchsuchung nach Art. 21 Abs. 1 Nr. 1 PAG bejaht: Tatsachen für Annahme sicherzustellender Sachen (Ausbeulung Jacke + Vorerfahrungen Gewaltgegenstände + Datei Gewalttäter Sport), Wortlaut 'Tatsachen rechtfertigen Annahme' als abgesenkte Schwelle/gesetzlich angelegte Anscheinsgefahr (Gegenansicht vertretbar); Adressat Art. 21 Abs. 1 PAG i.V.m. Art. 7 Abs. 4 PAG."
+      },
+      {
+        "category": "Essential",
+        "text": "Präventivgewahrsam nach Art. 17 Abs. 1 Nr. 2 lit. b PAG (unerlässlich, unmittelbar bevorstehende Straftat/OWi von erheblicher Bedeutung) bejaht: Prognose Gewaltdelikte/BtM-Delikte aus Gesamtzusammenschau, 'Annahme' als abgesenkte Schwelle, eigene Adressatenregelung (Art. 7 Abs. 4 PAG); Alternative lit. c/Hs. 1 mit Begründung vertretbar."
+      },
+      {
+        "category": "Important",
+        "text": "Ermessen/Verhältnismäßigkeit (Art. 40 BayVwVfG) ex ante für alle Maßnahmen bejaht: legitimer Zweck, Geeignetheit, Erforderlichkeit (kein gleich effektives milderes Mittel; Geld allein reicht nicht, Aufenthaltsverbot nicht kontrollierbar – Gegenansicht zu 'unerlässlich' vertretbar), Angemessenheit (Leib/Leben Stadionbesucher vs. kurze vorläufige Belastung)."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht aus ex-post-Sicht (Geschäftspartner bestätigt Gebrauchtwagenkauf, tatsächlich kein Drogenzweck) die Gefahr verneinen oder Putativgefahr mit Anscheinsgefahr verwechseln; maßgeblich ist verständige ex-ante-Würdigung."
+      },
+      {
+        "category": "Important",
+        "text": "Verfassungsmäßigkeit von Art. 17 Abs. 1 Nr. 2 lit. b PAG inzident bejaht: formell unbedenklich, materiell vereinbar mit Art. 2 Abs. 2 S. 2, 104 GG (gewichtige Gemeinwohlgründe, Richtervorbehalt Art. 104 Abs. 2, 3 GG, Art. 18 PAG) und EMRK-konform ausgelegt (EMRK nur Bundesrecht, aber Auslegungshilfe; Art. 5 Abs. 1 S. 2 lit. b Alt. 2 EMRK bei konkretisiertem Ort/Zeit/Opfer, kein Rückgriff auf lit. c für Prävention)."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2014_5_S548",
+    "prev_items": 16,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "active_items": 16,
+    "fallback_applied": false,
+    "summary": "Beide Versuche bleiben weit unter Klausurniveau und erfassen keinen Checklist-Punkt sauber; V1 kehrt Ergebnis um, V2 nur zufällig im Tenor richtig ohne Begründung.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Organstreitverfahren nach Art. 93 Abs. 1 Nr. 1 GG, §§ 13 Nr. 5, 63 ff. BVerfGG als zutreffende Verfahrensart erkennen (kein abstrakte Normenkontrolle, keine Bund-Länder-Streitigkeit)."
+      },
+      {
+        "category": "Important",
+        "text": "Parteifähigkeit nach § 63 BVerfGG bejahen: A-Fraktion als Organteil des Bundestags und Bundespräsidentin als ausdrücklich genanntes Organ."
+      },
+      {
+        "category": "Important",
+        "text": "Antragsgegenstand nach § 64 Abs. 1 BVerfGG bejahen: Nichtausfertigung als konkretes rechtserhebliches Unterlassen, das Inkrafttreten nach Art. 82 Abs. 1 GG verhindert."
+      },
+      {
+        "category": "Important",
+        "text": "Antragsbefugnis nach § 64 Abs. 1 BVerfGG bejahen: Prozessstandschaft der Fraktion für Rechte des Bundestags aus Art. 77 GG auf Ausfertigung ohne verfassungswidrige Prüfung, Verletzung nicht offensichtlich ausgeschlossen."
+      },
+      {
+        "category": "Important",
+        "text": "Form (§§ 23 Abs. 1, 64 Abs. 2 BVerfGG) und Frist (§ 64 Abs. 3 BVerfGG: 1.3.2013 bis 1.8.2013 < 6 Monate) prüfen und Zulässigkeit bejahen."
+      },
+      {
+        "category": "Essential",
+        "text": "Prüfungsrecht aus Art. 82 Abs. 1 S. 1 GG (\"nach den Vorschriften dieses Grundgesetzes zustande gekommen\") herleiten: formelle Prüfungskompetenz bejahen, nicht auf Art. 78 GG verengen."
+      },
+      {
+        "category": "Essential",
+        "text": "Materielles Prüfungsrecht nur begrenzt anerkennen: nach Abwägung (Wortlaut, Historie zu Art. 70 WRV, Systematik Art. 20 Abs. 2, Art. 100 Abs. 1 GG, Verfassungsbindung Art. 1 Abs. 3, 20 Abs. 3, 56, 61 GG) auf Evidenzkontrolle offensichtlicher materieller Verstöße beschränken; Gegenansicht (kein oder volles materielles Prüfungsrecht) bei sauberer Begründung als vertretbar werten."
+      },
+      {
+        "category": "Essential",
+        "text": "Formelle Verfassungswidrigkeit des MPG feststellen: fehlende Gesetzgebungskompetenz des Bundes für Maßregelvollzug (Länderzuständigkeit, Art. 74 Abs. 1 Nr. 1 GG erfasst Vollzug seit Föderalismusreform 2006 nicht), Verfahren nach Art. 78 GG laut Sachverhalt gewahrt."
+      },
+      {
+        "category": "Important",
+        "text": "Anwendbarkeit des Art. 33 Abs. 4 GG auf Privatisierung bejahen: Wortlaut/Schutzzweck (institutionelle Sicherung des Berufsbeamtentums) verbietet Umgehung durch Aufgabenübertragung an Private."
+      },
+      {
+        "category": "Important",
+        "text": "Merkmal \"Ausübung hoheitsrechtlicher Befugnisse\" (Art. 33 Abs. 4 GG) subsumieren: besondere Sicherungsmaßnahmen (Absonderung, Isolierung, Fesselung etc.) als Grundrechtseingriffe i.S.v. Art. 2 Abs. 1, Art. 2 Abs. 2 S. 2 GG einordnen (final/unmittelbar/imperativ bzw. funktionales Äquivalent)."
+      },
+      {
+        "category": "Essential",
+        "text": "Maßstab des Art. 33 Abs. 4 GG als Regel-Ausnahme-Prinzip anwenden: quantitatives Überwiegen der Beamten, qualitativ spezifischer sachlicher Grund + Verhältnismäßigkeit (je intensiver Grundrechtsberührung, desto höhere Anforderungen), erhöhte Rechtfertigungslast im Kernbereich Freiheitsentziehung."
+      },
+      {
+        "category": "Important",
+        "text": "Rechtfertigung des MPG nach Art. 33 Abs. 4 GG verneinen: Verbundvorteile allein nicht ausreichend, Kostenersparnis kein spezifischer Grund, Markt/Wettbewerb bei materieller Privatisierung rechtfertigt nicht sondern erhöht Rechtfertigungslast, fehlende Aufsichts-/Weisungsstruktur mit im öffentlichen Dienst stehendem Leitungspersonal; Ergebnis Verstoß gegen Art. 33 Abs. 4 GG, aber Evidenz verneinen (Gegenansicht vertretbar)."
+      },
+      {
+        "category": "Essential",
+        "text": "Verstoß gegen Demokratieprinzip (Art. 20 Abs. 2 S. 1 GG) prüfen: personelle und sachlich-inhaltliche Legitimation (ununterbrochene Legitimationskette, Gesetzesbindung/Weisung/Aufsicht, Kompensation, Legitimationsniveau nach Grundrechtsintensität) darlegen und vollständigen Abriss beider Stränge bei materieller Vollprivatisierung ohne Aufsicht/Gesellschaftsrechte feststellen; evidenten Verstoß bejahen (Gegenansicht bei Begründung vertretbar)."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht Grundrechte der Untergebrachten selbst prüfen (Bearbeitervermerk) und darf nicht pauschale Wirtschaftlichkeit/Markteffizienz als spezifischen Grund i.S.v. Art. 33 Abs. 4 GG genügen lassen."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht Art. 33 Abs. 4 GG für unanwendbar auf Private halten und darf nicht formelle und materielle (Organisations- vs. materielle) Privatisierung gleichsetzen."
+      },
+      {
+        "category": "Essential",
+        "text": "Endergebnis zutreffend: Antrag zulässig, aber unbegründet (keine Verletzung von Art. 77 GG, keine Ausfertigungspflicht wegen formeller und evident-materieller Verfassungswidrigkeit), daher keine Aussicht auf Erfolg."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2026_2_S321",
+    "prev_items": 14,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "active_items": 14,
+    "fallback_applied": false,
+    "summary": "Beide Versuche sind vollständig abwegig (§823, §302 statt §§488,765,766) und beherrschen keinen einzigen Prüfpunkt; alle Lücken bleiben offen.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Forderung B-Bank gegen J aus § 488 Abs. 1 S. 2 BGB: wirksamer Darlehensvertrag (Angebot B-Bank, konkludente Annahme J), kein Verbraucherdarlehen §§ 491 ff. BGB (B-Bank und J als Unternehmer § 14 Abs. 1 BGB), Valutierung Feb. 2020 und Fälligkeit nach 1 Jahr (zum 10.4.2021 fällig) i.H.v. 80.000 € nebst 3% Zinsen prüfen."
+      },
+      {
+        "category": "Essential",
+        "text": "Bürgschaftsvertrag B-Bank/R (§ 765 Abs. 1 BGB) scheitert an § 766 S. 1 BGB i.V.m. § 125 S. 1 BGB: Blankounterschrift wahrt Warnfunktion nicht (Gläubiger, Hauptschuldner, verbürgte Forderung/80.000 € müssen aus unterschriebener Urkunde bestimmbar sein), Ausfüllen durch J ist keine Stellvertretung § 164 Abs. 1 BGB, mündliche Ausfüllungsermächtigung genügt bei Fehlen wesentlicher Elemente nicht dem Schriftformerfordernis, Folge § 139 Hs. 1 BGB; § 350 HGB greift nicht (privates Geschäft R, kein Handelsgeschäft § 343 HGB)."
+      },
+      {
+        "category": "Essential",
+        "text": "Rechtsscheinhaftung R nach § 172 Abs. 2 BGB analog i.V.m. § 488 Abs. 1 S. 2 BGB bejahen: keine direkte Anwendung (Ausfüllungsermächtigung keine Vollmacht § 167 Abs. 1 BGB), aber Analogie (planwidrige Lücke, vergleichbare Interessenlage) bei Inverkehrbringen der Blankobürgschaft; Voraussetzungen: zurechenbarer Rechtsschein durch R, Gutgläubigkeit B-Bank (keine Kenntnis M, § 166 Abs. 1 BGB analog), Handeln im Vertrauen (Darlehensauszahlung) und drohender Nachteil; Rechtsfolge: Haftung als ob formwirksam gebürgt."
+      },
+      {
+        "category": "Important",
+        "text": "Begrenzung der Rechtsscheinhaftung prüfen: hypothetische Wirksamkeit bei formwirksamer Erklärung, § 138 Abs. 2 BGB verneinen (einseitig verpflichtender Bürgschaftsvertrag, kein Austauschverhältnis), § 138 Abs. 1 BGB (Angehörigenbürgschaft, Ehe §§ 1353 ff. BGB als Näheverhältnis, Vermutung emotionale Verbundenheit) prüfen und mangels krasser finanzieller Überforderung verneinen (Maßstab: mit an Sicherheit grenzender Wahrscheinlichkeit nicht einmal Zinsen von 2.400 € aufbringbar; schwere Beeinträchtigung Ehe-Basis allein genügt nicht, Privatautonomie)."
+      },
+      {
+        "category": "Important",
+        "text": "Anfechtung R (§§ 119 ff., 142 Abs. 1 BGB) gegen Rechtsscheinhaftung für unbeachtlich halten: kein anfechtbares Rechtsgeschäft (Bürgschaft nichtig, Rechtsschein tritt an dessen Stelle), Risikozuweisung an Blanketaussteller, nur Beseitigung für Zukunft; methodisch begründete Gegenansicht zur Anfechtbarkeit ist als vertretbar zu werten."
+      },
+      {
+        "category": "Important",
+        "text": "Durchsetzbarkeit gegen R bejahen: kein Vorrang der Z-GmbH (bei Bürge + Rechtsscheinhaftendem § 769 BGB analog, Gesamtschuld §§ 421 ff. BGB, Gleichstufigkeit, freie Wahl im Außenverhältnis), Fälligkeitseinwand § 768 Abs. 1 S. 1 BGB i.V.m. § 271 Abs. 1 BGB verneinen, Einrede der Vorausklage § 771 BGB (analog) wegen selbstschuldnerischer Bürgschaft als verzichtet § 773 Abs. 1 Nr. 1 BGB (analog) behandeln; Ergebnis: 80.000 € nebst Zinsen aus § 488 Abs. 1 S. 2 BGB i.V.m. § 172 Abs. 2 BGB analog."
+      },
+      {
+        "category": "Essential",
+        "text": "Frage 2 – Einigung über Bürgschaft Z-GmbH (§ 765 Abs. 1 BGB) zu 80.000 € nebst Zinsen: Angebot R in Vertretung Z-GmbH (§ 164 Abs. 1, 3 BGB i.V.m. § 35 Abs. 1 S. 1 GmbHG), ausgelegt §§ 133, 157 BGB (gleiche Konditionen/Betrag wie R = 80.000 €), Annahme durch M in Vertretung B-Bank (§ 164 BGB i.V.m. § 167 Abs. 1 BGB); Rechtsfähigkeit Z-GmbH § 13 Abs. 1 GmbHG voraussetzen (Bearbeitungsvermerk: Wirksamkeit unterstellen)."
+      },
+      {
+        "category": "Essential",
+        "text": "Formwirksamkeit Z-GmbH trotz nur telefonischer Erklärung bejahen: zwar § 766 S. 1 BGB i.V.m. § 126 Abs. 1 BGB, § 125 S. 1 BGB verletzt, aber Ausnahme § 350 HGB – Z-GmbH als Formkaufmann § 13 Abs. 3 GmbHG i.V.m. § 6 Abs. 2 HGB, Bürgschaft als Handelsgeschäft § 343 HGB (bei GmbH kein Privatbereich, alle Außengeschäfte betriebszugehörig)."
+      },
+      {
+        "category": "Important",
+        "text": "Anfechtungserklärung P (§ 143 Abs. 1 BGB) der Z-GmbH zurechnen: eigene Erklärung in fremdem Namen, Vertretungsmacht aus § 164 Abs. 1 BGB i.V.m. § 48 HGB (wirksam erteilte, eingetragene Prokura), vom Umfang § 49 HGB gedeckt (kein § 49 Abs. 2 HGB, Betriebszugehörigkeit auch bei Anfechtung eines Handelsgeschäfts der GmbH)."
+      },
+      {
+        "category": "Important",
+        "text": "Anfechtungsgrund § 119 Abs. 1 Alt. 1 BGB (Irrtum R, zugerechnet § 166 Abs. 1 BGB: vorgestellt 40.000 € je Bürge statt 80.000 €) als unbeachtlichen Motivirrtum (vorgelagerte Willensbildung) verneinen, sodass Anfechtung P scheitert und Bürgschaft i.H.v. 80.000 € wirksam bleibt; eine gut begründete Gegenansicht (Inhaltsirrtum zum Zeitpunkt der Erklärung bejaht, dann ex-tunc-Nichtigkeit § 142 Abs. 1 BGB bei fristgerechter Erklärung) ist als vertretbar zu werten."
+      },
+      {
+        "category": "Important",
+        "text": "Durchsetzbarkeit gegen Z-GmbH bejahen: selbstschuldnerische Bürgschaft schließt Einrede der Vorausklage § 771 BGB aus, § 773 Abs. 1 Nr. 1 BGB; Ergebnis: durchsetzbarer Anspruch 80.000 € nebst Zinsen aus § 488 Abs. 1 S. 2 BGB i.V.m. §§ 765 Abs. 1, 773 Abs. 1 Nr. 1 BGB."
+      },
+      {
+        "category": "Optional",
+        "text": "Abgrenzung Verbraucherdarlehen/§ 513 BGB (Nettodarlehen >75.000 €) und invitatio ad offerendum/Annahme § 151 S. 1 BGB bei Bürgschaft R sowie Bestimmbarkeit der Bürgschaftssumme anhand Hauptforderung (80.000 €) sauber erörtern."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht trotz Formnichtigkeit (§ 766 S. 1 BGB, § 125 S. 1 BGB) einen direkten Anspruch aus § 765 Abs. 1 BGB gegen R bejahen oder die mündliche Ausfüllungsermächtigung als formwahrend genügen lassen."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht aus Verbrauchereigenschaft R oder fehlender vorheriger Inanspruchnahme der Z-GmbH eine Subsidiarität/Vorranghaftung der Z-GmbH herleiten oder § 138 Abs. 1 BGB allein aus Beeinträchtigung der ehelichen Finanzbasis bzw. Kenntnis B-Bank von Vermögensverhältnissen bejahen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2009_6_S694",
+    "prev_items": 16,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "active_items": 16,
+    "fallback_applied": false,
+    "summary": "Beide Versuche sind weitgehend unbrauchbar und erfassen keinen Checklist-Punkt inhaltlich sauber; alle Essential-, Important- und Pitfall-Punkte bleiben ungelöst.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "§ 315c Abs. 1 Nr. 1 lit. a StGB (A/TK1): Absolute Fahrunsicherheit bei Rad ab 1,6 ‰ verneinen (A nur 1,5 ‰) und relative Fahrunsicherheit mangels rauschbedingter Ausfallerscheinung verneinen – Überfahren des K und Verhalten am Zebrastreifen sind schreckbedingt/unvermeidbar, A fuhr langsam und aufmerksam."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 316 Abs. 1 StGB (A): Mangels Fahrunsicherheit des A verneinen (ggf. nach § 315c wegen Subsidiarität nur kurz feststellen)."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 229 StGB (A/TK1): Körperverletzungserfolg des K (§ 223 Abs. 1 StGB) bejahen, aber objektive Sorgfaltspflichtverletzung und objektive Vorhersehbarkeit verneinen – Hecke nicht einsehbar, kein Anlass zu besonderer Vorsicht, A fuhr langsam/aufmerksam; wer Fahruntüchtigkeit annahm, muss Pflichtwidrigkeitszusammenhang verneinen (auch nüchtern unvermeidbar)."
+      },
+      {
+        "category": "Important",
+        "text": "§ 315c Abs. 1 Nr. 2 lit. c, Abs. 3 Nr. 2 StGB (A/TK2): Grob verkehrswidriges Falschfahren an Fußgängerüberweg (§ 26 Abs. 1 StVO) und konkrete Gefahr für P (Beinahe-Unfall) bejahen, Pflichtwidrigkeits- und Schutzzweckzusammenhang zu § 26 StVO darlegen."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 315c Abs. 1 Nr. 2 lit. c StGB (A/TK2): Tatbestand wegen fehlender Rücksichtslosigkeit verneinen – Handeln aus Schreckstarre, nicht aus Gleichgültigkeit/drauflosfahren; vertretbar auch Verneinung der objektiven Sorgfaltspflichtverletzung oder der Schuld (subjektive Sorgfaltspflichtverletzung) aus Schreck."
+      },
+      {
+        "category": "Important",
+        "text": "§ 315c Abs. 1 Nr. 1 lit. a StGB (B/TK3 Parkplatz): Parkplatz als öffentlichen Straßenverkehr und Führen des Pkw bejahen, absolute Fahrunsicherheit des B bei 1,2 ‰ (Grenze 1,1 ‰ Kfz) bejahen."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 315c StGB (B/TK3): Konkrete Gefahr für Fahrrad des W wegen fehlender Sache von bedeutendem Wert (alt/verrostet, <750 €, erst recht <1300 €) verneinen und Streit um geführten Pkw des A als taugliches Gefährdungsobjekt (Tatmittel = kein Schutzobjekt vs. Einbeziehung) entscheiden – beide Begründungen vertretbar, bei hM Ergebnis Verneinung."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 316 Abs. 1, 2 StGB (B/TK3+TK4): Fahrlässige Trunkenheit im Verkehr bejahen – Führen in absolut fahrunsicherem Zustand, objektive und subjektive Vorhersehbarkeit der Koordinations-/Fahrfehler, Rechtswidrigkeit/Schuld (kein § 20 StGB bei 1,2 ‰), Dauerdelikt erfasst auch Weiterfahrt/Überfahren des Rades."
+      },
+      {
+        "category": "Important",
+        "text": "§ 315c Abs. 1 Nr. 1 lit. a StGB (B/TK4): Konkrete Gefahr verneinen – eigenes Rennrad (2.300 €, aber in B-Eigentum) nicht fremd i.S.d. Norm; Verweis auf Streit zum selbst geführten Pkw, konsequente Entscheidung wie in TK3 erforderlich."
+      },
+      {
+        "category": "Optional",
+        "text": "§ 315b Abs. 1 Nr. 1 und Nr. 2, Abs. 5 StGB (B/TK4): Verneinen – kein verkehrsfremder Eingriff mit Schädigungsvorsatz/verkehrsfeindlicher Absicht, bei Nr. 1 zudem keine Zweiaktigkeit/Zäsur zwischen Beschädigung und weiterer Gefahr, bei Nr. 2 keine weitere konkrete Gefahr durch Trümmer auf Gehweg."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 223 Abs. 1 StGB (A/TK5 Haareziehen): Körperliche Misshandlung trotz nur kurzzeitigen Schmerzes bejahen (Erheblichkeit überschritten; Gegenansicht bei Kurzzeitigkeit vertretbar), Gesundheitsschädigung verneinen, Vorsatz bejahen, § 127 Abs. 1 StPO als Rechtfertigung verneinen (keine Tat, kein Flucht-/Festnahmegrund, Haareziehen ungeeignet; A geht selbst von Feststellbarkeit aus), Strafantrag § 230 Abs. 1 StGB beachten."
+      },
+      {
+        "category": "Essential",
+        "text": "§§ 223 Abs. 1, 227 Abs. 1 StGB: Grunddelikt und Kausalität des Haareziehens für Tod (kumulative Kausalität mit B-Vorverhalten) bejahen, Fahrlässigkeit i.S.d. § 18 StGB und objektive Vorhersehbarkeit des Sturzes/Todes in Trümmerlage bei vorverletztem Kind prüfen – Bejahen wie Verneinen bei Subsumtion zu Fußverletzung/Trümmern vertretbar."
+      },
+      {
+        "category": "Important",
+        "text": "§ 227 Abs. 1 StGB: Spezifischen Gefahrverwirklichungs-/Unmittelbarkeitszusammenhang zwischen Grunddelikt und Tod prüfen und Streit (Handlungstheorie: Zurechnung über Schreckreaktion bejaht vs. Letalitätstheorie: kein fortgesetzter pathologischer Prozess aus konkretem Haarzieh-Erfolg) begründet entscheiden."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht § 223 StGB bzw. § 229 StGB selbst als Sorgfaltspflichtnorm für die Fahrlässigkeitsprüfung heranziehen (§ 223 StGB enthält Unterlassungs-, keine Sorgfaltspflicht) und darf nicht ohne Prüfung rauschbedingten Fahrfehlers aus BAK allein auf Fahrunsicherheit schließen."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht das Tatfahrzeug ohne Streitentscheid als Gefährdungsobjekt des § 315c StGB behandeln und darf in TK4 nicht anders entscheiden als in TK3."
+      },
+      {
+        "category": "Essential",
+        "text": "StPO-Zusatzfrage: Zwangsweise Atemalkoholmessung verneinen – kein körperlicher Eingriff i.S.d. § 81a Abs. 1 StPO, keine Duldungspflicht, aktives Mitwirken nicht erzwingbar; alternativ Blutentnahme/-untersuchung durch Arzt gem. § 81a Abs. 1, 2 StPO (Richtervorbehalt, bei Gefahr im Verzug Eilkompetenz StA/Polizei a.F., Verhältnismäßigkeit, 1,2 ‰ als Anfangsverdacht §§ 315c, 316 StGB) prüfen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2025_4_S685",
+    "prev_items": 16,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "active_items": 16,
+    "fallback_applied": false,
+    "summary": "Beide Versuche verfehlen die gesamte kauf- und gesellschaftsrechtliche Struktur und ersetzen sie durch unbrauchbare Normphantasie; kein Checklist-Punkt ist beherrscht.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Bestehen einer rechtsfähigen GbR nach § 705 BGB prüft: formfreier Gesellschaftsvertrag zum Zweck IT-Vertrieb (§ 705 Abs. 1 BGB) und Rechtsfähigkeit kraft gemeinsamen Willens mit Vermutung nach § 705 Abs. 3 BGB (Unternehmen unter gemeinschaftlichem Namen)."
+      },
+      {
+        "category": "Essential",
+        "text": "Entstehung der GbR nach außen nach § 719 Abs. 1 BGB prüft: keine Eintragung (§ 707 Abs. 1 BGB), aber Teilnahme am Rechtsverkehr mit Zustimmung aller Gesellschafter durch Aufnahme des Vertriebs."
+      },
+      {
+        "category": "Essential",
+        "text": "Wirksamen Kaufvertrag nach § 433 BGB prüft: Preisschild 2.500 € nur invitatio ad offerendum, Angebot des A über 800 € mit essentialia negotii (§ 145 BGB) und Annahme des V (§ 147 BGB)."
+      },
+      {
+        "category": "Important",
+        "text": "Vertretung der GbR durch A nach § 164 Abs. 1 BGB prüft: eigene Erklärung, Handeln im fremden Namen (Auslegung als unternehmensbezogenes Geschäft in Geschäftsräumen) und Handeln mit Vertretungsmacht."
+      },
+      {
+        "category": "Important",
+        "text": "Vertretungsmacht nach § 720 Abs. 1 Hs. 2 BGB oder § 720 Abs. 2 BGB aus konkludenter Einigung (wechselseitige Betreuung in Abwesenheit, alltägliche Geschäfte) herleitet; Zuordnung zu Abs. 1 oder Abs. 2 bei sauberer Begründung gleichwertig."
+      },
+      {
+        "category": "Important",
+        "text": "Missbrauch der Vertretungsmacht wegen Preis von 800 € (ca. Hälfte Marktpreis) prüft: keine Kollusion, Prüfung objektiver Evidenz und Schutzwürdigkeit/Erkundigungsobliegenheit des V; bei vertretbarer Begründung Verneinung oder Bejahung mit Heilung durch konkludente Genehmigung des B (§§ 177, 184 BGB analog) anerkennbar."
+      },
+      {
+        "category": "Essential",
+        "text": "Verbrauchervertrag nach § 310 Abs. 3 BGB i.V.m. §§ 13, 14 BGB bejaht: V als Verbraucher (private Indoor-Spielewelt), rechtsfähige GbR (§ 705 Abs. 2 BGB) als Unternehmerin."
+      },
+      {
+        "category": "Essential",
+        "text": "Abgrenzung § 327e BGB (digitales Produkt) zu §§ 475b, 434 BGB (Ware mit digitalen Elementen) vornimmt: Drucker als körperliche Ware, CAD-Software nur notwendiger Bestandteil ohne den Drucker unbrauchbar, daher Ware mit digitalen Elementen nach § 327a Abs. 3 S. 1 BGB, Vermutung § 327a Abs. 3 S. 2 BGB."
+      },
+      {
+        "category": "Important",
+        "text": "Sachmangel nach § 434 BGB i.V.m. § 475b BGB prüft: kein subjektiver Mangel (§ 434 Abs. 2 S. 1 Nr. 1-3 BGB, insb. keine Beschaffenheitsvereinbarung und keine dem Verkäufer mitgeteilte vorausgesetzte Verwendung nach Nr. 2), aber objektiver Mangel nach § 434 Abs. 3 S. 1 Nr. 1 BGB (ggf. Nr. 2/3) wegen defekter CAD-Software und völliger Unbrauchbarkeit für gewöhnliche Verwendung."
+      },
+      {
+        "category": "Important",
+        "text": "Mangel bei Gefahrübergang (§§ 446, 447 BGB) mit Beweislastumkehr nach § 477 Abs. 1 BGB (nicht Abs. 2 BGB mangels vereinbarter dauerhafter Bereitstellung i.S.v. § 327 Abs. 1 S. 3 BGB) bejaht."
+      },
+      {
+        "category": "Essential",
+        "text": "Schadensersatz statt der ganzen Leistung nach §§ 437 Nr. 3, 280 Abs. 1, 3, 281 Abs. 1 S. 1 Alt. 2 BGB prüft: Schuldverhältnis/Pflichtverletzung durch Lieferung mangelhaften Druckers, Abgrenzung statt/neben der Leistung über hypothetische Nacherfüllung (Ersatzlieferung)."
+      },
+      {
+        "category": "Important",
+        "text": "Entbehrlichkeit der Fristsetzung nach § 475d Abs. 2 i.V.m. Abs. 1 Nr. 4 BGB (ggf. Nr. 1) wegen ernsthafter und endgültiger Verweigerung von Nacherfüllung/Reparatur durch A als Vertreter (§ 164 BGB analog) bejaht."
+      },
+      {
+        "category": "Important",
+        "text": "Vertretenmüssen nach §§ 280 Abs. 1 S. 2, 276 BGB (zumindest fahrlässige Verletzung der Nacherfüllungspflicht, h.M. zu Bezugspunkt Mangel oder Nacherfüllung; § 278 BGB entbehrlich), Schaden i.H.v. 1.500 € nach §§ 249 ff. BGB, Nicht-Unerheblichkeit nach § 281 Abs. 1 S. 3 BGB (Reparaturkosten ca. 350 € >5 % von 800 €) und Zug-um-Zug-Rückgewähr nach § 281 Abs. 5 BGB prüft."
+      },
+      {
+        "category": "Essential",
+        "text": "Persönliche Inanspruchnahme des A nach § 721 S. 1 BGB (akzessorische Gesellschafterhaftung für GbR-Verbindlichkeit) bejaht und als Endergebnis Schadensersatz gegen A i.H.v. 1.500 € festhält."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht das Preisschild (2.500 €) als bindendes Angebot nach § 145 BGB einordnen."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht die Mangelhaftigkeit nach § 327e BGB bestimmen oder eine vorausgesetzte Verwendung (§ 434 Abs. 2 S. 1 Nr. 2 BGB) allein aus der privaten Motivation des V ohne Kenntnis des Verkäufers herleiten."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2021_6_S775",
+    "prev_items": 13,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "active_items": 13,
+    "fallback_applied": false,
+    "summary": "Beide Versuche sind völlig abwegig mit falschen Normketten und leisten keinen Checklist-Punkt; alle Lücken bleiben ungelöst.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Prüft, ob Kündigungsverzicht (§2 Nr.1a + 5 Jahre) AGB i.S. §305 Abs.1 BGB sind und bejaht Vertragsbedingung."
+      },
+      {
+        "category": "Important",
+        "text": "Bejaht Vorformulierung trotz Ankreuzens/handschriftlicher Ergänzung (§305 Abs.1 BGB): Ankreuzoption ändert nichts; 5-Jahres-Eintrag vorformuliert wegen Hinweises des M auf Üblichkeit, sodass X keine freie Ausfüllung hatte (Abgrenzung selbständig/unselbständig vertretbar begründet)."
+      },
+      {
+        "category": "Important",
+        "text": "Bejaht Mehrfachverwendungsabsicht oder umgeht sie über §310 Abs.3 Nr.2 BGB: Haus-und-Grund-Muster ist zur mindestens dreimaligen Verwendung durch Formulierer bestimmt; V-Einmalgebrauch unbeachtlich."
+      },
+      {
+        "category": "Essential",
+        "text": "Prüft Verbrauchervertrag i.S. §310 Abs.3 BGB: X Verbraucher (§13 BGB, Wohnen zu privaten Zwecken), V Unternehmerin (§14 BGB, Vermietung von 20 Wohnungen rechtfertigt Einordnung, Streitstand vertretbar gewürdigt), sodass §§307-309 auch bei Einmalbedingung gelten (§310 Abs.3 Nr.2 BGB)."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht für §14 BGB auf M als Makler/Vertreter abstellen; maßgeblich ist Vertragspartnerin V."
+      },
+      {
+        "category": "Important",
+        "text": "Rechnet Stellen der Klausel der V zu (§305 Abs.1 S.1, §310 Abs.3 Nr.1 BGB, §166 Abs.1 BGB analog): Mitbringen des Formulars durch X auf Veranlassung des M begründet kein Stellen durch X."
+      },
+      {
+        "category": "Essential",
+        "text": "Verneint im Einzelnen Aushandeln des Kündigungsverzichts (§305 Abs.1 S.3 BGB): Ankreuzen/Ausfüllen einer Leerstelle genügt nicht; ernsthaftes Zur-Disposition-Stellen + Beweislast der V darlegen, Gegenansicht nur bei tragfähiger Begründung."
+      },
+      {
+        "category": "Important",
+        "text": "Prüft Ergänzung in §20 („ausführlich ausgehandelt“) als AGB: vorformuliert (auch im Kopf), gestellt i.S. §310 Abs.3 Nr.1 BGB, nicht ausgehandelt, bei Verbrauchervertrag auch als Einmalbedingung kontrollfähig (§310 Abs.3 Nr.2 BGB). Streit um Fiktion in §310 Abs.3 Nr.1 BGB darf vertretbar entschieden werden."
+      },
+      {
+        "category": "Important",
+        "text": "Erkennt §309 Nr.12 lit.b BGB-Problem der §20-Bestätigung: beweislaständernde Tatsachenbestätigung (Erleichterung des Nachweises des Aushandelns nach §305 Abs.1 S.3 BGB), daher unwirksam; keine Individualvereinbarung durch bloße Bestätigung."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht allein aus §20-Bestätigung auf wirksame Individualvereinbarung schließen ohne Prüfung von §309 Nr.12 lit.b BGB und tatsächlichem Aushandeln."
+      },
+      {
+        "category": "Important",
+        "text": "Bejaht Einbeziehung trotz fehlenden ausdrücklichen Hinweises (§305 Abs.2 BGB, ggf. analog bei §310 Abs.3 Nr.2 BGB): bei integralem Bestandteil der Vertragsurkunde oberhalb Unterschrift sind Hinweis und Kenntnisnahmemöglichkeit erfüllt; V-Ansicht der generellen Unanwendbarkeit methodisch einordnen."
+      },
+      {
+        "category": "Essential",
+        "text": "Prüft Inhaltskontrolle nach §307 Abs.1 BGB und hält 5-jährigen Kündigungsverzicht für unangemessene Benachteiligung, weil Grenze 4 Jahre (Maßstab aus §557a Abs.3 BGB, BGH-Rechtsprechung) überschritten; Ergebnis: unwirksam."
+      },
+      {
+        "category": "Optional",
+        "text": "Erörtert hilfsgutachterlich alle aufgeworfenen Einwände (Einbeziehung, 4-Jahres-Grenze, §310 Abs.3 Nr.1 BGB, §20-Klausel), auch wenn Zwischenergebnis anders ausfällt."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2019_6_S483",
+    "prev_items": 13,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "active_items": 13,
+    "fallback_applied": false,
+    "summary": "Beide Versuche sind völlig unbrauchbar ohne §47-/BauGB-Prüfung; kein Checklist-Punkt wird auch nur ansatzweise korrekt beherrscht.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Normenkontrollantrag (§47 VwGO): Antragsgegenstand Bebauungsplan als Satzung nach BauGB (§47 Abs.1 Nr.1 VwGO, §10 Abs.1 BauGB) und Antragsbefugnis des S (§47 Abs.2 S.1 VwGO) aus Eigentum im Plangebiet + Anspruch auf Baugenehmigung (§75 Abs.1 S.1 BauO NRW) bejahen; Jahresfrist (§47 Abs.2 S.1 VwGO, §57 Abs.2 VwGO, §§187,188 BGB: Bekanntmachung 17.8.2016, Ablauf 17.8.2017, Antrag März 2017) als gewahrt prüfen."
+      },
+      {
+        "category": "Important",
+        "text": "Weitere Zulässigkeit (§47 VwGO): Antragsgegner Stadt Köln (§47 Abs.2 S.2 VwGO), Zuständigkeit OVG NRW Münster (§§47 Abs.1, 52 Nr.1 VwGO, §16 JustG NRW), Postulationsfähigkeit trotz Vertretung durch Bruder als Strafrechts-Professor (§67 Abs.4 S.1, Abs.2 VwGO, §7 DRiG) und Rechtsschutzbedürfnis trotz möglicher Verpflichtungsklage (nur inter partes vs. §47 Abs.5 S.2 VwGO inter omnes) bejahen."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht ohne intertemporalen Streitentscheid §47 Abs.2a VwGO a.F. (aufgehoben Juni 2017, Antrag März 2017) als Präklusionsgrund anwenden; sie muss erkennen, dass Befangenheitsrüge ohnehin nicht im Beteiligungsverfahren 2016 rügbar war und der Streit daher dahinstehen kann."
+      },
+      {
+        "category": "Important",
+        "text": "Befangenheit der 20 Ratsmitglieder als Grundstückseigentümer (§§43 Abs.2, 31 Abs.1 S.1 GO NRW, Vorteil durch WR-Festsetzung) prüfen, aber Unbeachtlichkeit wegen fehlender Entscheidungsrelevanz (§31 Abs.6, §50 Abs.1 S.1 GO NRW: auch ohne Befangene 61:10) und Ablauf der Rügefristen (§54 Abs.4, §7 Abs.6 S.1 GO NRW, Hinweis §7 Abs.6 S.2 erfolgt, Bekanntmachung 17.8.2016, Klage Feb. 2018) feststellen."
+      },
+      {
+        "category": "Essential",
+        "text": "Abwägungsfehler (§1 Abs.7 bzw. §2 Abs.3 BauGB: soziale/kulturelle Bedürfnisse, Wirtschaft, Wohnen nicht ermittelt/bewertet/abgewogen) als nach §214 Abs.1 Nr.1 bzw. Abs.3 S.2 BauGB beachtlich/erheblich einordnen (offensichtlich und ergebnisrelevant laut Sachverhalt); vertretbare Zuordnung zu §214 Abs.1 oder Abs.3 genügt."
+      },
+      {
+        "category": "Essential",
+        "text": "Unbeachtlichwerden nach §215 Abs.1 Nr.1/Nr.3 BauGB bejahen: keine rechtzeitige Rüge durch S (Klage erst Feb. 2018), Rüge des A zwar am 17.8.2017 (Fristablauf 17.8.2017, §§187,188 BGB) erhoben, aber Zugang gegenüber Gemeinde erst 25.8.2017 (§215 Abs.1: 'gegenüber der Gemeinde', keine inter-omnes-Wirkung ohne fristgerechten Zugang, §167 ZPO nicht anwendbar, Hinweis §215 Abs.2 erfolgt)."
+      },
+      {
+        "category": "Essential",
+        "text": "Ergebnis Wirksamkeit des Bebauungsplans festhalten und Prüfungsmaßstab ableiten: Genehmigungspflicht (§63 Abs.1 S.1, §2 Abs.1 S.1 BauO NRW), Vorhaben i.S.d. §29 Abs.1 BauGB (bauliches Element + Bodenrelevanz), vereinfachtes Verfahren anwendbar weil genau 1600 qm nicht 'mehr als 1600 qm' (§68 Abs.1 S.3 BauO NRW), daher Prüfung §§29-38 BauGB (§68 Abs.1 S.4 Nr.1), hier §30 Abs.1 BauGB i.V.m. §3 BauNVO."
+      },
+      {
+        "category": "Important",
+        "text": "Anlagenbegriff §3 Abs.3 Nr.2 BauNVO prüfen: Anlage für sportliche Zwecke trotz gewerblicher Nutzung (Kindergeburtstage/Betriebsfeiern) und Gastronomie nur für Platzmieter ohne Außenwerbung bejahen; Abgrenzung zu Vergnügungsstätte (Sport überwiegt, keine sonstigen Angebote) und Schank-/Speisewirtschaft (nur untergeordnete Nebenanlage) begründet entscheiden (a.A. vertretbar)."
+      },
+      {
+        "category": "Essential",
+        "text": "Ausnahmeversagung begründen: keine den Bedürfnissen der Bewohner dienende kleine gebietstypische Anlage (§3 Abs.3 Nr.2 BauNVO) – Einzugsbereich gebietsübergreifend, Bewohner überwiegend immobile Senioren, zu erwartender An-/Abfahrtsverkehr und Lärm (18. BImSchV) – mit Ergebnis Verpflichtungsklage (§113 Abs.5 VwGO, §75 Abs.1 S.1 BauO NRW) unbegründet."
+      },
+      {
+        "category": "Important",
+        "text": "Widerruf der Baugenehmigung des B (§49 Abs.2 S.1 Nr.4 VwVfG NRW) prüfen: geänderte Rechtsvorschrift (Aufzugspflicht >3 Geschosse) erst mit Inkrafttreten 1.1.2019 tatbestandsmäßig (Beschluss/Verkündung Dez. 2016 genügt nicht, keine Voranwendungspflicht), zusätzlich 'noch kein Gebrauch gemacht' und konkrete Gefährdung des öffentlichen Interesses (nicht nur öffentliches Interesse) verlangen und verneinen."
+      },
+      {
+        "category": "Important",
+        "text": "Ermessen (§49 Abs.2 S.1 VwVfG NRW: venire contra factum proprium trotz bekannter Änderung, Vertrauensschutz), Jahresfrist (§§49 Abs.2 S.2, 48 Abs.4 VwVfG NRW als Entscheidungsfrist, Beginn erst mit Inkrafttreten/Kenntnis aller Ermessensumstände) und Entschädigungspflicht (§49 Abs.6 VwVfG NRW) erörtern mit Ergebnis: keine 'hundertprozentige' Sicherheit."
+      },
+      {
+        "category": "Important",
+        "text": "Wiederaufgreifen auf Nachbarantrag (§51 VwVfG NRW) verneinen: zwar unanfechtbarer VA nach Klagefristablauf, aber keine Betroffenheit des N i.S.d. §51 Abs.1 Nr.1 VwVfG NRW (Aufzug/Barrierefreiheit schützt nicht Nachbarn, Auslegung wie §42 Abs.2 VwGO, keine Änderung zugunsten), Dreimonatsfrist §51 Abs.3 und grobes Verschulden §51 Abs.2 sowie Ermessen nach §49 VwVfG NRW ansprechen."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht §31 BauGB prüfen, §94 VwGO/§167 ZPO auf §215 BauGB anwenden oder §2 Abs.1 S.1 BauO NRW als Definition für §29 Abs.1 BauGB heranziehen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2025_1_S140",
+    "prev_items": 16,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "active_items": 16,
+    "fallback_applied": false,
+    "summary": "Beide Versuche prüfen völlig sachfremde Normen (§§222,223,247-249,253 StGB) und leisten keinen einzigen Checklist-Punkt; alle Lücken bleiben ungelöst.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "§ 263 Abs. 1 StGB zulasten V (A): Täuschung über Tatsache der Klimaneutralität bejahen – Werbung 'klimaneutrales Unternehmen' erklärt Kompensation von Emissionen durch Klimaprojekte, die eingestellt wurde; Gegenansicht mit Begründung vertretbar."
+      },
+      {
+        "category": "Important",
+        "text": "§ 263 Abs. 1 StGB (A): Keine Täuschung über Materialaustausch (Bio- zu konventioneller Baumwolle) – weder ausdrücklich/konkludent noch durch Unterlassen gem. § 13 Abs. 1 StGB; Entfernung Bio-Siegel genügt Informationspflicht."
+      },
+      {
+        "category": "Important",
+        "text": "§ 263 Abs. 1 StGB (A): Irrtum des konkreten V bejahen; Maßstab §§ 5 Abs. 1, 3 Abs. 4 UWG / Art. 6 UGP-RL (Durchschnittsverbraucher) und Eignung zur Beeinflussung geschäftlicher Entscheidung für Strafrecht irrelevant."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 263 Abs. 1 StGB (A): Vermögensschaden i.H.v. 18 € über Zweckverfehlungslehre begründen – Gesamtsaldierung: Zahlung 50 € minus Wert mit Bio-Baumwolle 32 €, Klimaneutralität ohne messbaren Verkehrswert, sozialer Zweck (Förderung klimafreundlichen Unternehmens) außerhalb Synallagma verfehlt; Streit um bewusste Selbstschädigung entscheiden."
+      },
+      {
+        "category": "Important",
+        "text": "§ 263 Abs. 1 StGB (A): Subjektiver Tatbestand mit Drittbereicherungsabsicht für A-GmbH (Trennung Vermögensmassen), Stoffgleichheit aus Kaufpreiszahlung und Rechtswidrigkeit der Bereicherung bejahen."
+      },
+      {
+        "category": "Optional",
+        "text": "§§ 263 Abs. 4, 248a StGB (A): Erfordernis Strafantrag wegen geringen Schadens (18 €) prüfen."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 242 Abs. 1 StGB (T/Probefahrt): Wegnahme verneinen – kein Gewahrsamsbruch durch Nach-Hause-Fahren (Gewahrsam H nach Verlassen des Hofes trotz ausgeschaltetem GPS verloren) und Verlassen des Hofes durch tatbestandsausschließendes Einverständnis gedeckt (Bedingung Rückgabe unbeachtlich)."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 246 Abs. 1, 2 StGB (T): Veruntreuende Unterschlagung durch Behalten/Nach-Hause-Fahren bejahen – Zueignungswille (Aneignung + Enteignung) mit Manifestation nach außen, Anvertrauen durch Überlassung nur zur Probefahrt mit Rückgabepflicht; Streit Manifestations-/Enteignungstheorien entscheiden."
+      },
+      {
+        "category": "Important",
+        "text": "§ 246 Abs. 2 StGB (T): Anvertrauen trotz ggf. gesetzeswidrigen Zwecks (nicht verkehrssicheres Fahrzeug) nicht verneinen, da nur Rückgabepflicht maßgeblich."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 263 Abs. 1 StGB zulasten H (T): Betrug durch konkludente Täuschung über inneren Willen zu Probefahren/Zurückbringen, Irrtum (mind. sachgedankliches Mitbewusstsein), Vermögensverfügung durch Überlassung und Unmittelbarkeit trotz Abgrenzung zu § 242 StGB sowie Schaden trotz fortbestehendem Eigentum/§ 823 Abs. 1 BGB-Ansprüchen bejahen; Zugehörigkeit von Besitz/Gewahrsam zum Vermögen begründen."
+      },
+      {
+        "category": "Important",
+        "text": "Konkurrenzen Probefahrt: § 246 Abs. 1 StGB tritt hinter § 263 Abs. 1 StGB zurück (formelle Subsidiarität greift bei gleichem Strafrahmen nicht, aber materielle Subsidiarität wegen Sanktionierung Gewahrsamsverlust als Schaden)."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 263 Abs. 1 StGB zulasten V/Autoverkauf (T): Täuschung über Verkaufsberechtigung/Leistungsfähigkeit bei Gebrauchtwagen-Stückkauf und Irrtum als sachgedankliches Mitbewusstsein prüfen, aber Vollendung und Versuch verneinen wegen fehlenden Vorsatzes bzgl. Unfallschadens (Wert nur 500 €, Schaden 7.500 €)."
+      },
+      {
+        "category": "Important",
+        "text": "§ 263 Abs. 1 StGB (Autoverkauf): Kompensation durch Erfüllung prüfen – gutgläubiger Eigentumserwerb V gem. §§ 929 S. 1, 932 Abs. 1, 2 BGB (Fahrzeugbrief als Rechtsschein) bejahen, Abhandenkommen gem. § 935 Abs. 1 S. 1 BGB verneinen (Probefahrer Besitzer nach § 868 BGB, kein Besitzdiener § 855 BGB, GPS irrelevant); Makeltheorie ablehnen, nur Unfall-Minderwert als Schaden."
+      },
+      {
+        "category": "Important",
+        "text": "§ 246 Abs. 1 StGB durch Verkauf/Übereignung an V verneinen – wiederholte Zueignung nach vorzugswürdiger Tatbestandslösung (Erschöpfung Zueignungswille, kein neuer Tatbestand; Konkurrenzlösung mit Begründung vertretbar als mitbestrafte Nachtat)."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht allein auf §§ 5 UWG/UGP-RL-Durchschnittsverbraucher abstellen, den Materialaustausch ohne Weiteres als Betrugstäuschung werten oder Diebstahl § 242 StGB durch bloßes Nichtzurückbringen bejahen."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht Anfechtungs-/Schadensersatzansprüche (§ 123 BGB, §§ 280, 311 BGB, § 9 UWG) oder Herausgabeansprüche schadenskompensierend anrechnen und nicht Vorsatz des T hinsichtlich Unfallschadens unterstellen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2016_2_S207",
+    "prev_items": 15,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "active_items": 15,
+    "fallback_applied": false,
+    "summary": "Beide Versuche leisten keine verwertbare rechtliche Prüfung; Versuch 1 wiederholt nur Sachverhaltsfragmente, Versuch 2 verweigert pauschal jede Prüfung und begeht die Pitfall-Fehler.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Beschwerdefähigkeit der K-KG (Art. 93 Abs. 1 Nr. 4a GG, § 90 Abs. 1 BVerfGG, Art. 19 Abs. 3 GG): Prüft, ob österreichische KG mit nur Produktionsstätte in Deutschland inländische juristische Person ist und ob unionsrechtliche Erweiterung über Art. 18 Abs. 1 AEUV i.V.m. Grundfreiheiten (Art. 28, 34, 49 AEUV) trotz Wortlautgrenze geboten ist; Gegenansicht mit Begründung vertretbar."
+      },
+      {
+        "category": "Essential",
+        "text": "Beschwerdebefugnis (§ 90 Abs. 1 BVerfGG): Prüft Möglichkeit der Verletzung von Art. 12 Abs. 1 GG (bzw. inhaltsgleich ausgelegtem Art. 2 Abs. 1 GG für EU-Ausländer) durch zusätzlichen Widerspruch des KWKA und Offenlegung von Betriebsgeheimnissen; Streit über Deutschengrundrecht vs. Art. 2 Abs. 1 GG muss entschieden oder als ergebnisgleich offengelassen werden."
+      },
+      {
+        "category": "Essential",
+        "text": "Unmittelbare Betroffenheit bei Rechtssatzverfassungsbeschwerde: Subsumiert, dass erst Genehmigung + Widerspruch nach § 10a Abs. 2, 3 KrWaffG belasten, abschreckende Wirkung allein nicht genügt und fachgerichtlicher Rechtsschutz zumutbar ist (a.A. gut vertretbar)."
+      },
+      {
+        "category": "Important",
+        "text": "Gegenwärtige Betroffenheit und Subsidiarität/Rechtswegerschöpfung (§ 90 Abs. 2 BVerfGG): Prüft Voranfrage/Regelgeschäft mit KWKA-Kontrolle als gegenwärtig sowie Unzumutbarkeit/Ineffektivität von Verpflichtungsklage (§ 6 KrWaffG kein Anspruch) und Strafverfahren (§ 22a Abs. 1 Nr. 3, 4 KrWaffG)."
+      },
+      {
+        "category": "Important",
+        "text": "Form/Frist (§§ 92, 93 Abs. 3 BVerfGG) und Prozessfähigkeit (Vertretung durch österreichische Komplementäre) sowie Beschwerdegegenstand KrWaffGÄndG als Akt der Legislative."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht ohne Prüfung von Art. 19 Abs. 3 GG und Art. 18 Abs. 1 AEUV pauschal annehmen, der ausländischen K-KG stehe kein Grundrechtsschutz zu oder Kriegswaffenexport genieße wegen Art. 1 Abs. 2, Art. 26 Abs. 1 GG von vornherein keinen Schutz."
+      },
+      {
+        "category": "Essential",
+        "text": "Kein verfassungsänderndes Gesetz (Art. 79 Abs. 1 S. 1, Abs. 2, Abs. 3 GG): Verneint trotz 2/3-Quorum (450/631) wegen Verstoßes gegen Textänderungsgebot und fehlendem Änderungswillen; daher voller Grundrechtsprüfungsmaßstab, kein auf Art. 1, 20 GG reduzierter Maßstab."
+      },
+      {
+        "category": "Essential",
+        "text": "Schutzbereich Art. 12 Abs. 1 GG – keine Bereichsausnahme Kriegswaffenhandel: Entscheidet Streit zwischen repressivem Verbot/Genehmigungsvorbehalt Art. 26 Abs. 2 GG, Friedensgebot/Völkerrechtsfreundlichkeit einerseits und Genehmigungsvorbehalt als Erlaubnis, Sozialadäquanz/friedensfördernder Wirkung andererseits; personaler Schutzbereich für EU-juristische Person über Art. 18 AEUV."
+      },
+      {
+        "category": "Important",
+        "text": "Eingriff in Art. 12 Abs. 1 GG: Bejaht berufsregelnde Tendenz durch zusätzliche Widerspruchsabhängigkeit (§ 10a Abs. 3 KrWaffG), Weitergabe von Antragsdaten (§ 10a Abs. 1 KrWaffG i.V.m. § 4 2. DVO-KrWaffG) als Betriebsgeheimnisse ohne gesetzliche Geheimhaltungspflicht trotz VS-Einstufung, und abschreckende Wirkung auf Umsatz."
+      },
+      {
+        "category": "Essential",
+        "text": "Formelle Verfassungsmäßigkeit des KrWaffGÄndG: Bejaht ausschließliche Bundeskompetenz aus Art. 26 Abs. 2 S. 2 GG (Spezialität vor Art. 73, 74 GG), ordnungsgemäßes Verfahren (Initiative Art. 76 Abs. 1 Var. 2 GG, Mehrheit Art. 42 Abs. 2 GG, Einspruchs- kein Zustimmungsgesetz) und verneint Zitiergebot Art. 19 Abs. 1 S. 2 GG bei bloßer Regelung i.S.v. Art. 12 Abs. 1 S. 2 GG."
+      },
+      {
+        "category": "Essential",
+        "text": "Verstoß gegen Gewaltenteilung/Kernbereich Exekutive (Art. 20 Abs. 2 S. 2 GG): Prüft parlamentarische Mitentscheidung im Bereich Auswärtige Gewalt/Art. 26 Abs. 2 GG (weiter Handlungsspielraum, Geheimschutz) vs. Demokratieprinzip; stellt fest, dass Frage-/Kontrollrechte genügen und § 10a Abs. 2, 3 KrWaffG unzulässiges Mitregieren ist."
+      },
+      {
+        "category": "Important",
+        "text": "Verstoß gegen Abgeordnetengleichheit (Art. 38 Abs. 1, Art. 20 Abs. 1, 2 GG) durch beschließenden Ausschuss § 11a Abs. 2 KrWaffG (10-15 Mitglieder): Prüft Rechtfertigung nur durch Verfassungsgut (Geheim-/Staatsschutz) und Verhältnismäßigkeit, Spiegelbildlichkeit vs. Aushöhlung von Legitimation/Kontrollzweck (a.A. gut vertretbar)."
+      },
+      {
+        "category": "Important",
+        "text": "Verhältnismäßigkeit nach Drei-Stufen-Lehre (Berufsausübungsregelung, 1. Stufe): Prüft legitime Zwecke (demokratische Legitimation, Rechtmäßigkeit, Weltfrieden Präambel/Art. 1 Abs. 2 GG), Eignung, Erforderlichkeit gegenüber milderen retrospektiven Kontrollen (Fragerecht, Rüstungsexportbericht) und Angemessenheit (geringe Eingriffsintensität: nur Vorhaben besonderer Bedeutung, nur bei § 6 Abs. 3 KrWaffG vs. Umsatzeinbußen/Bestandsgefährdung)."
+      },
+      {
+        "category": "Optional",
+        "text": "Abgrenzung Art. 14 Abs. 1 GG und Art. 2 Abs. 1 GG: Verneint Eigentum für künftige Erwerbschancen/Umsätze und verdrängt Art. 2 Abs. 1 GG als subsidiär hinter Art. 12 Abs. 1 GG."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht Art. 26 Abs. 2 S. 1 GG ('nur mit Genehmigung der Bundesregierung') ohne Wortlaut-/Systematik-/Teleologik-Auslegung als zwingend exklusive Zuständigkeit oder umgekehrt als unproblematisch für KWKA behandeln, und darf nicht aus hoher Zustimmung ein verfassungsänderndes Gesetz folgern."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2019_2_S116",
+    "prev_items": 17,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ],
+    "active_items": 17,
+    "fallback_applied": false,
+    "summary": "Beide Versuche sind völlig abwegig und leisten keinen einzigen Checklistepunkt; die Policy zeigt keinerlei Fortschritt, alle Lücken bleiben ungelöst.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Verfahrensart zutreffend bestimmen: Bund-Länder-Streit nach Art. 93 Abs. 1 Nr. 3 GG, §§ 13 Nr. 7, 68 ff. BVerfGG; Organstreit nach Art. 93 Abs. 1 Nr. 1 GG, §§ 63 ff. BVerfGG begründet ablehnen (Land kein oberstes Bundesorgan)."
+      },
+      {
+        "category": "Important",
+        "text": "Tauglichen Antragsgegenstand i.S.d. §§ 69, 64 Abs. 1 BVerfGG benennen: Einstellung Länderfinanzausgleichszahlungen, Abberufung der Bundesratsmitglieder und Einleitung der Sezession als rechtserhebliche Maßnahme mit Eingriff in territoriale Integrität / Bundesstaatsprinzip Art. 20 Abs. 1 GG."
+      },
+      {
+        "category": "Essential",
+        "text": "Antragsbefugnis nach §§ 69, 64 Abs. 1 BVerfGG anhand Möglichkeitstheorie prüfen: Verletzung einer eigenen verfassungsrechtlichen Position des Bundes nicht von vornherein ausgeschlossen; bloße Pflichtverletzung Bayerns ohne eigene Rechtsbetroffenheit genügt nicht."
+      },
+      {
+        "category": "Important",
+        "text": "Rügefähige Rechtsverhältnisse i.V.m. Bundesstaatsprinzip Art. 20 Abs. 1 GG herleiten: Art. 28 Abs. 1 GG (Homogenität/verfassungsmäßige Ordnung), Art. 104a ff., insb. Art. 107 Abs. 2 GG (Finanzverfassung), Art. 51 GG (Mitgliederentsendungspflicht trotz 'Kann' in Art. 51 Abs. 3 S. 1 GG, Bundesrat als Bundesorgan Art. 50 GG); Bundestreue allein genügt nicht."
+      },
+      {
+        "category": "Essential",
+        "text": "Form und Frist prüfen und Verfristung feststellen: Schriftform §§ 23 Abs. 1, 69, 64 Abs. 2 BVerfGG; 6-Monatsfrist §§ 69, 64 Abs. 3 BVerfGG i.V.m. §§ 187 ff., 193 BGB ab Kenntnis 10.12.2018 bis 11.6.2019 (10.6.2019 Pfingstmontag), Antrag vom 12.6.2018/2019 verspätet, daher unzulässig; methodisch sauber begründete Fristberechnung genügt."
+      },
+      {
+        "category": "Optional",
+        "text": "Im Hilfsgutachten Rechtsschutzbedürfnis bejahen: Bundeszwang nach Art. 37 GG ist keine vorrangige einfachere Abhilfe, sondern ultima ratio und selbst gerichtlich überprüfbar."
+      },
+      {
+        "category": "Essential",
+        "text": "Analogie zu Art. 29 GG anhand Voraussetzungen planwidrige Regelungslücke und vergleichbare Interessenlage prüfen und Planwidrigkeit verneinen (Wortlaut Präambel 'Einheit', Systematik Art. 20-37 GG, Bundesstaat statt Staatenbund, Historie seit 1871, Telos insb. Art. 21 Abs. 2 GG); Ergebnis: keine Sezession per Analogie, allenfalls Verfassungsänderung/Art. 146 GG."
+      },
+      {
+        "category": "Essential",
+        "text": "Rechtsgrundlage für Vorgehen gegen Bayern zutreffend wählen: Bundeszwang Art. 37 Abs. 1 GG (Durchsetzung Grundgesetz/verfassungsmäßige Ordnung), nicht Bundesaufsicht Art. 84 Abs. 3 GG (nur Ausführung von Bundesgesetzen)."
+      },
+      {
+        "category": "Important",
+        "text": "Formelle Voraussetzungen des Art. 37 Abs. 1 GG prüfen: Anhörungspflicht aus Bundestreue (Rückfrage + Bestätigung genügt), keine Pflicht zur vorherigen Anrufung des BVerfG (Wortlaut, Effektivität), ordnungsgemäßer Kollegialbeschluss der Bundesregierung."
+      },
+      {
+        "category": "Important",
+        "text": "Zustimmung des Bundesrates Art. 37 Abs. 1, Art. 52 Abs. 3 S. 1 GG prüfen: Beschlussfähigkeit trotz Abwesenheit Bayerns (§ 28 Abs. 1 GOBR, Mehrheit von 69 Stimmen) und Erfordernis absoluter Mehrheit (mind. 35 Ja-Stimmen)."
+      },
+      {
+        "category": "Important",
+        "text": "Fernbleiben Bayerns zutreffend würdigen: keine Anwesenheitspflicht Art. 51 Abs. 1 S. 2 GG, nur Obliegenheit Art. 51 Abs. 3 S. 2 GG; Land ist dann nicht stimmberechtigt, wirkt faktisch als Nein, macht Abstimmung nicht unzulässig."
+      },
+      {
+        "category": "Important",
+        "text": "Uneinheitliche Stimmabgabe Baden-Württembergs nach Art. 51 Abs. 3 S. 2 GG nur zur Ungültigkeit der Landesstimmen führen (Missbrauchs-/Mehrheitsargument Art. 52 GG), nicht zur Ungültigkeit des Gesamtbeschlusses; Abzug der einen Ja-Stimme (36-1=35)."
+      },
+      {
+        "category": "Important",
+        "text": "Hamburger Stimmabgabe wirksam werten: ein anwesendes Mitglied kann alle Landesstimmen einheitlich abgeben (Stimmen stehen Land zu); Weisung der Landesregierung grundsätzlich zulässig, aber nur Innenverhältnis wirksam, weisungswidrige einheitliche Stimmabgabe im Außenverhältnis gültig."
+      },
+      {
+        "category": "Essential",
+        "text": "Materielle Voraussetzungen Art. 37 Abs. 1 GG bejahen: Zurechenbarkeit des Handelns der Landesregierung, Verletzung von Bundespflichten (Art. 51, Art. 104a ff., Art. 28 Abs. 1 GG jeweils i.V.m. Art. 20 Abs. 1 GG; Bundestreue allein kein Rechtsverhältnis), Nichterfüllung durch Tun/Unterlassen ohne Verschulden, bei Sezessionserklärung bereits Verletzung nicht bloße Gefährdung."
+      },
+      {
+        "category": "Essential",
+        "text": "Rechtsfolge differenzieren: Auflösung/Liquidation Bayerns als Maßnahme unzulässig (Art. 29 GG abschließend für Neugliederung), Einsetzung eines Bundesbeauftragten/treuhänderische Aufgabenübernahme als ermessensfehlerfrei und verhältnismäßig (legitimer Zweck, geeignet, erforderlich, angemessen) zulässig."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht die weisungswidrige Hamburger Stimmabgabe für ungültig erklären oder aus Art. 51 Abs. 3 S. 1 GG ('können') eine bloße Berechtigung ohne Entsendungspflicht folgern."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht eine Sezession Bayerns über Art. 29 GG analog oder ein Austrittsrecht nach Vorbild Art. 50 EUV ohne Prüfung der Planwidrigkeit bejahen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2021_2_S192",
+    "prev_items": 15,
+    "addressed_indices": [
+      4
+    ],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "active_items": 14,
+    "fallback_applied": false,
+    "summary": "Beide Versuche bleiben vollständig neben der Falllösung mit groben Norm- und Strukturfehlern; kein essentieller Prüfungspunkt wird beherrscht.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Verwaltungsrechtsweg (§ 40 Abs. 1 S. 1 VwGO) prüft: öffentlich-rechtliche Streitigkeit über §§ 11, 70 Abs. 1 NPOG als Eingriffsgrundlagen, keine doppelte Verfassungsunmittelbarkeit / nichtverfassungsrechtlicher Art."
+      },
+      {
+        "category": "Essential",
+        "text": "Statthafte Klageart bestimmt: Anfechtungsklage (§ 42 Abs. 1 VwGO) wegen Erledigung der Abhängpflicht und Androhung (spätestens nach Bundestagswahl, § 43 Abs. 2 VwVfG) unstatthaft, Fortsetzungsfeststellungsklage (§ 113 Abs. 1 S. 4 VwGO analog) bei Erledigung vor Klageerhebung statthaft."
+      },
+      {
+        "category": "Important",
+        "text": "Analoge Anwendung des § 113 Abs. 1 S. 4 VwGO begründet: planwidrige Regelungslücke (Abgrenzung zu § 43 Abs. 1 VwGO, Feststellung der Rechtswidrigkeit nur dort vorgesehen) und vergleichbare Interessenlage darlegt."
+      },
+      {
+        "category": "Important",
+        "text": "Klagebefugnis (§ 42 Abs. 2 VwGO analog) bejaht: mögliche Verletzung von Art. 21 Abs. 1 GG i.V.m. Art. 38, Art. 3 Abs. 1 GG und Art. 5 Abs. 1 S. 1 GG als Adressatin belastender VAe darlegt."
+      },
+      {
+        "category": "Essential",
+        "text": "Fortsetzungsfeststellungsinteresse differenziert prüft: für Abhängpflicht bejaht (Rehabilitierungsinteresse wegen stigmatisierender Strafbarkeitsbegründung mit Außenwirkung / ggf. schwerer Grundrechtseingriff), für Androhung der Ersatzvornahme mangels eigenständiger Stigmatisierung verneint – Klage insoweit unzulässig."
+      },
+      {
+        "category": "Optional",
+        "text": "Vorverfahren (§ 68 VwGO) und Klagefrist (§ 74 VwGO) behandelt: Entbehrlichkeit nach § 68 Abs. 1 S. 2 VwGO i.V.m. § 80 Abs. 1 NJG (keine Ausnahme nach § 80 Abs. 2 NJG für Ordnungsrecht) und Fristwahrung durch Klage vom 10.10.2021 prüft; Klagegegner Stadt G (§ 78 Abs. 1 Nr. 1 VwGO) und Beteiligten-/Prozessfähigkeit (§§ 61, 62 VwGO, § 3 PartG) feststellt."
+      },
+      {
+        "category": "Important",
+        "text": "Ermächtigungsgrundlage für Abhängpflicht in § 11 NPOG (polizei-/ordnungsrechtliche Generalklausel, Vorbehalt des Gesetzes) identifiziert."
+      },
+      {
+        "category": "Important",
+        "text": "Formelle Rechtmäßigkeit bejaht: sachliche/örtliche Zuständigkeit der Ordnungsbehörde (§§ 11, 97 Abs. 1, 100 Abs. 1 S. 2 NPOG), Anhörung (§ 28 Abs. 1 VwVfG telefonisch), Form (§ 37 Abs. 2 VwVfG: mündlicher VA + E-Mail-Bestätigung auf Verlangen ausreichend) und Begründung (§ 39 Abs. 1 VwVfG) prüft."
+      },
+      {
+        "category": "Essential",
+        "text": "Gefahr für öffentliche Sicherheit (§ 2 Nr. 1 NPOG) über Verstoß gegen § 130 Abs. 1 StGB prüft (Bearbeitungsvermerk als erfüllt unterstellt) und Deutung am Maßstab des Art. 5 Abs. 1 S. 1 GG vornimmt."
+      },
+      {
+        "category": "Essential",
+        "text": "Deutung des Plakats nach objektivem Empfängerhorizont (unvoreingenommenes verständiges, flüchtiges Publikum, Gesamtumstände) begründet und Mehrdeutigkeit mit schlüssigen Gründen ausschließt: Dominanz von 'HÄNGT DIE ORANGENEN!', Assoziation Orange mit Partei Die Orangenen, Kleingedrucktes unbeachtlich, 'hängen' nicht als Plakate-Aufhängen verständlich – Eindeutigkeit zugunsten Stadtverwaltung vertretbar begründet (Gegenansicht bei sauberer Begründung zulässig)."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht für die polizeirechtliche Gefahr Vorsatz/Schuld i.S. des Strafrechts verlangen oder die subjektive Absicht der N-Partei statt des objektiven Sinns zugrunde legen."
+      },
+      {
+        "category": "Important",
+        "text": "Verstoß gegen öffentliche Ordnung als Schranke der Meinungsfreiheit ablehnt (Meinungsfreiheit schützt gerade Minderheitenmeinungen gegen herrschende Sozial-/Ethikanschauungen)."
+      },
+      {
+        "category": "Important",
+        "text": "Störerauswahl (§ 6 NPOG: N-Partei als Verhaltensstörerin) und Ermessen (§ 114 S. 1 VwGO) prüft: Ermessensnichtgebrauch ('keine andere Wahl') nur bei Ermessensreduzierung auf Null (realisierte Gefahr, Gewicht des § 130 StGB, Schutzpflicht zugunsten Die Orangenen) gerechtfertigt, Auswahl verhältnismäßig (§ 4 NPOG, mildere Umgestaltung nicht gleich geeignet)."
+      },
+      {
+        "category": "Essential",
+        "text": "Ergebnis zutreffend feststellt: Klage hinsichtlich Androhung unzulässig, hinsichtlich Abhängpflicht zulässig aber unbegründet (§ 113 Abs. 1 S. 4 VwGO analog: rechtmäßig, keine Rechtsverletzung) – insgesamt erfolglos."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2023_5_S1012",
+    "prev_items": 15,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "active_items": 15,
+    "fallback_applied": false,
+    "summary": "Beide Versuche sind vollständig abwegig (falsche Anspruchsgrundlagen §§433,315 BGB, §116 SGB X) und erfassen keinen einzigen Checklistepunkt; alle Lücken bleiben offen.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Anspruchsgrundlage K gegen E aus übergegangenem Recht gem. § 833 S. 1 BGB i.V.m. § 116 Abs. 1 S. 1 SGB X prüfen (Sozialleistung, Kongruenz von Schaden und Zeitraum)."
+      },
+      {
+        "category": "Essential",
+        "text": "Körperverletzung des H (§ 833 S. 1 BGB) und Verwirklichung der spezifischen Tiergefahr bejahen: plötzliches Stoppen aus Galopp als unberechenbares, selbstständiges tierisches Verhalten; Unaufklärbarkeit Reitfehler vs. Durchgehen steht dem nicht entgegen."
+      },
+      {
+        "category": "Essential",
+        "text": "Haltereigenschaft der E gem. § 833 S. 1 BGB bejahen und Mithalterschaft des H verneinen: E Eigentümerin, trägt allein Kosten/Risiko (Stall, Tierarzt, Versicherung, Steuern), bestimmt Ort (Koppel) und Verbot der Drittüberlassung; 50 € nur symbolisch."
+      },
+      {
+        "category": "Important",
+        "text": "Exkulpation nach § 833 S. 2 BGB verneinen: Reitpferd zu Vergnügungszwecken ist Luxustier, kein dem Beruf/Erwerb/Unterhalt dienendes Haustier trotz 50 €-Beitrag."
+      },
+      {
+        "category": "Important",
+        "text": "Reitbeteiligung als Vertrag (nicht bloße Gefälligkeit) einordnen gem. §§ 133, 157 BGB: Entgeltlichkeit, hoher Wert des Pferdes, detaillierte Reitmodalitäten, kein enges Freundschaftsverhältnis trotz Vermittlung über Pferdeverein."
+      },
+      {
+        "category": "Important",
+        "text": "Konkludenten/ergänzend ausgelegten Haftungsausschluss für Berittschäden verneinen: keine ausdrückliche Abrede, gefälligkeitsähnlicher Charakter und geringer Beitrag genügen nicht; gegen Ausschluss sprechen einbezogene Pferdehalterpflichtversicherung, fehlende Freundschaft und Detailregelungen ohne Haftungsklausel."
+      },
+      {
+        "category": "Essential",
+        "text": "Mitverschulden gem. § 254 Abs. 1 BGB i.V.m. Rechtsgedanken des § 834 S. 2 BGB prüfen: H ist als selbstständiger Aufseher (Füttern, Einstreuen, alleinige Aufsicht an Reittagen) Tieraufseher i.S.d. § 834 S. 1 BGB; da Unfallhergang unaufklärbar, kann er Entlastung (kein Reitfehler/keine Kausalität) nicht beweisen."
+      },
+      {
+        "category": "Important",
+        "text": "Quotelung und Ergebnis Aufgabe 1 vertretbar bilden: Kürzung ca. 50 % mangels feststellbarer Pflichtverletzung beider Seiten, Anspruch K daher nur i.H.v. ca. 12.500 € statt 25.000 €; andere begründete Quote vertretbar."
+      },
+      {
+        "category": "Essential",
+        "text": "Kaufvertrag M-E über Sattel (1.000 €) und Verbrauchsgüterkauf gem. §§ 474 Abs. 1, 13, 14 BGB bejahen: E Unternehmerin (gewerbliche Zucht + Laden), M Verbraucher (Hobbyreiter, ein Pferd), Sattel Ware i.S.d. § 241a Abs. 1 BGB."
+      },
+      {
+        "category": "Essential",
+        "text": "Sachmangel bei Gefahrübergang (§§ 434 Abs. 1, 446 S. 1 BGB) prüfen: keine Verletzung subjektiver Anforderungen (§ 434 Abs. 2 S. 1 Nr. 1, 2 BGB – Hinweis auf Statur/Unsicherheit ist keine vereinbarte Beschaffenheit/verausgesetzte Verwendung), aber Verletzung objektiver Anforderungen (§ 434 Abs. 3 Nr. 1, 2 BGB – Ungeeignetheit für gewöhnlichen Hannoveraner, Wirbelsäulenschaden)."
+      },
+      {
+        "category": "Important",
+        "text": "Unwirksamkeit einer negativen Beschaffenheitsvereinbarung gem. § 476 Abs. 1 S. 2 BGB begründen: beiläufiger Unsicherheitshinweis erfüllt nicht \"eigens in Kenntnis gesetzt\" (Nr. 1) und nicht \"ausdrücklich und gesondert\" (Nr. 2); bei mündlicher Äußerung allenfalls konkludent."
+      },
+      {
+        "category": "Essential",
+        "text": "Entbehrlichkeit der Fristsetzung nach Sonderregel § 475d Abs. 1 Nr. 1 BGB (nicht §§ 323 Abs. 2, 440 BGB) bejahen: nur Unterrichtung über Mangel + Ablauf angemessener Frist erforderlich; hier ca. 1 Monat zwischen telefonischem Nacherfüllungsverlangen (§ 439 Abs. 1 Var. 2 BGB) und Rückzahlungsverlangen verstrichen."
+      },
+      {
+        "category": "Important",
+        "text": "Rücktrittserklärung (§ 349 BGB) im Rückzahlungsverlangen sehen, keine Ausschlüsse (§§ 323 Abs. 5 S. 2, Abs. 6, 438 Abs. 4 S. 1 i.V.m. § 218 BGB) und Ergebnis: Rückzahlung 1.000 € gem. §§ 346 Abs. 1, 437 Nr. 2, 323 Abs. 1 BGB Zug um Zug gegen Rückgabe (§§ 348, 320 BGB)."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht die Tiergefahr wegen möglichen Reitfehlers des H verneinen oder die Haltereigenschaft der E allein wegen Reitbeteiligung/Fütterung durch H verneinen."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht im Verbrauchsgüterkauf die Fristsetzung an §§ 323 Abs. 2, 440 BGB bzw. § 281 Abs. 2 BGB prüfen statt an § 475d BGB und nicht jede Unsicherheitsäußerung als wirksame negative Beschaffenheitsvereinbarung genügen lassen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2024_6_S1358",
+    "prev_items": 14,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "active_items": 14,
+    "fallback_applied": false,
+    "summary": "Beide Versuche verfehlen die Klausurstruktur vollständig und prüfen ausgeschlossene Delikte; kein Checklist-Punkt wird inhaltlich sauber beherrscht.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Vollendeter Totschlag § 212 Abs. 1 StGB durch Beimischen des Medikaments prüfen: Tod des M als Erfolg feststellen."
+      },
+      {
+        "category": "Essential",
+        "text": "Kausalität der Beigabe der F für den Tod trotz Neutralisierung bejahen (§ 212 Abs. 1 StGB): alternative Kausalität – beide Beimischungen nur einzeln, nicht kumulativ hinwegdenkbar ohne Entfall des Todes; Gegenansicht mit Begründung vertretbar, Ergebnis Kausalität muss bejaht werden."
+      },
+      {
+        "category": "Important",
+        "text": "Kausalität für konkrete Todesart (Genickbruch um 11:55 Uhr nach Stolpern auf Weg zum Abschiedsbrief) bejahen: ohne Vereitelung des Suizids durch Neutralisierung kein Gang zum Schreibtisch; Erfolgs in konkreter Gestalt oder fortwirkende Bedingung / keine überholende Kausalität."
+      },
+      {
+        "category": "Essential",
+        "text": "Objektive Zurechnung des Genickbruchs zu § 212 Abs. 1 StGB verneinen: zwar ex ante rechtlich missbilligtes Risiko der Intoxikation durch präparierten Wodka gesetzt, aber kein Risikozusammenhang / atypischer Kausalverlauf (Manipulation durch M, gescheiterter Suizid, Stolpern)."
+      },
+      {
+        "category": "Important",
+        "text": "Eigenverantwortliche Selbstgefährdung des M als Zurechnungsausschluss zutreffend verwerfen: Trinken des Gemischs nicht unmittelbar todesursächlich, Stolpern als unwillkürliches Nicht-Handeln ohne Tatherrschaft; alternativ Rspr-Lösung über Irrtum über Kausalverlauf im Vorsatz vertretbar."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht allein mit condicio-sine-qua-non ohne Modifikation die Kausalität verneinen oder die Vollendung wegen fehlenden Vorsatzes / wegen Suizidbeihilfe scheitern lassen; §§ 211, 221, 222, 223, 224, 227, 229, 303, 323c StGB dürfen nicht geprüft werden."
+      },
+      {
+        "category": "Essential",
+        "text": "Versuchten Totschlag §§ 212 Abs. 1, 22, 23 Abs. 1 Alt. 1, 12 Abs. 1 StGB prüfen: Verbrechenseigenschaft feststellen und fehlende Vollendung mit fehlender objektiver Zurechnung begründen."
+      },
+      {
+        "category": "Important",
+        "text": "Tatentschluss zu § 212 StGB bejahen: Vorstellung der F, M werde durch Konsum des von ihr präparierten Wodkas bewusstlos und tot sein (mindestens dolus eventualis); Unkenntnis von späterer Beimischung durch M und abweichender Todesursache schadet nicht."
+      },
+      {
+        "category": "Important",
+        "text": "Täterschaftsform des Tatentschlusses einordnen (§ 25 Abs. 1 Alt. 1 vs. Alt. 2 StGB): Opfer als Tatmittler gegen sich selbst / Giftfalle mit Doppelfunktion Opfer-Tatmittler; mit Begründung unmittelbare oder mittelbare Täterschaft annehmen, jeweils vertretbar, für Prüfungsaufbau festlegen."
+      },
+      {
+        "category": "Essential",
+        "text": "Unmittelbares Ansetzen § 22 StGB bei Giftfalle / versuchter mittelbarer Täterschaft bejahen: Streit zwischen Gesamtlösung (Ansetzen erst mit Trinken durch M), Einzellösung (Ansetzen mit Präparieren), modifizierter Einzellösung (Kontrollverlust / Verlassen zur Arbeit) und BGH (Tatplan, Falle aufstellen + sichere Erwartung des Erscheinens) darstellen und begründet entscheiden."
+      },
+      {
+        "category": "Optional",
+        "text": "Rechtswidrigkeit und Schuld der F zum versuchten Totschlag in mittelbarer Täterschaft §§ 212 Abs. 1, 25 Abs. 1 Alt. 2, 22, 23 Abs. 1 StGB kurz bejahen (keine Rechtfertigungs-/Entschuldigungsgründe)."
+      },
+      {
+        "category": "Essential",
+        "text": "Kein Fehlschlag des Versuchs aus Rücktrittshorizont der F annehmen (§ 24 StGB): F stellte sich um 11:30 Uhr vor, M sei nur bewusstlos und noch rettbar, Vollendung ohne Zäsur noch möglich; objektive Unmöglichkeit durch Neutralisierung unbeachtlich."
+      },
+      {
+        "category": "Important",
+        "text": "Streit zu § 24 Abs. 1 vs. Abs. 2 StGB beim mittelbaren Täter mit Opfer als Werkzeug aufzeigen (Anwendung Abs. 2 nach BGH/h.L. bei Geschehen aus der Hand gegeben vs. stets Abs. 1) – Entscheidung kann dahinstehen, da beide § 24 Abs. 1 S. 2 / Abs. 2 S. 2 StGB Nichtvollendung ohne Zutun + freiwilliges ernsthaftes Verhinderungsbemühen verlangen."
+      },
+      {
+        "category": "Essential",
+        "text": "Strafbefreienden Rücktritt bejahen: F bricht um 11:30 Uhr freiwillig aus autonomen Motiven ab, ruft auf Heimfahrt Krankenwagen in Rettungshoffnung – ernsthaftes Bemühen i.S.d. § 24 Abs. 1 S. 2 bzw. Abs. 2 S. 2 StGB, obwohl Tod durch Genickbruch eintritt, aber nicht zurechenbar ist; Endergebnis Straflosigkeit der F."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2022_1_S94",
+    "prev_items": 15,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "active_items": 15,
+    "fallback_applied": false,
+    "summary": "Beide Versuche sind völlig sachverhaltsfremd und prüfen falsche bzw. ausgeschlossene Normen; kein Checklist-Punkt wird auch nur ansatzweise korrekt gelöst.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "§ 242 Abs. 1 StGB Sporttasche: Wegnahmezeitpunkt anhand Gewahrsamsenklave prüfen (Etikett abreißen + offenes Über-die-Schulter-Tragen vs. Verlassen des Marktes) – mit vertretbarer Begründung bejahen, spätestens beim Verlassen."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 242 Abs. 1 StGB Sporttasche: Zueignungsabsicht wegen fehlender dauerhafter Enteignungskomponente verneinen (§ 8 S. 1 StGB) – Rückgabewille zum Zeitpunkt des Gewahrsamsbruchs schließt Diebstahl aus, spätere Nichtrückgabe unbeachtlich."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 242 Abs. 1 StGB Chips/Rum: Wegnahme durch Einstecken in verschlossene Sporttasche als Gewahrsamsenklave (Tabusphäre) und Gewahrsamsbruch ohne Einverständnis bejahen, spätestens mit Verlassen des Supermarkts; Vorsatz + rechtswidrige Zueignungsabsicht (dauerhafte Enteignung, Verbrauch) bejahen."
+      },
+      {
+        "category": "Important",
+        "text": "§ 243 Abs. 1 S. 2 Nr. 3 Var. 1 StGB: Glasschrank als verschlossenes Behältnis, das besonders gegen Wegnahme sichert (Schutz höherpreisiger Spirituosen, kein reiner Jugendschutz), Überwindung mit Büroklammer + vorsatzähnliches Bewusstsein bejahen."
+      },
+      {
+        "category": "Important",
+        "text": "§ 243 Abs. 2 StGB: Geringwertigkeit verneinen durch Zusammenrechnung von Rum (40 €) + Chips (12 €) = 52 € bei natürlicher Handlungseinheit (Grenze 25/50 € überschritten)."
+      },
+      {
+        "category": "Important",
+        "text": "§ 274 Abs. 1 Nr. 1 StGB: Etikett + Sporttasche als zusammengesetzte Urkunde (feste Verbindung, Preis-Erklärung, Beweis-/Garantiefunktion), Vernichten durch Abreißen/Fallenlassen und Nachteilszufügungsabsicht (mind. dolus directus 2. Grades, Beweisführungsrecht S-GmbH) bejahen."
+      },
+      {
+        "category": "Optional",
+        "text": "§ 303 Abs. 1 StGB durch Chips in Tasche verneinen (keine Substanzverletzung bei leichter Reinigbarkeit, kein Vorsatz); Konkurrenz im 1. Komplex: Tateinheit § 52 Abs. 1 StGB zwischen Diebstahl Chips/Rum (mit § 243 nur Strafzumessung) und § 274 Abs. 1 Nr. 1."
+      },
+      {
+        "category": "Essential",
+        "text": "F, § 315b Abs. 1 Nr. 3 StGB: verkehrsfeindlichen Inneneingriff trotz Handelns im fließenden Verkehr bejahen – grobe Einwirkung von einigem Gewicht (Zufahren auf Gehweg), Pervertierungsabsicht (Kfz zweckwidrig als Waffe) und Schädigungsvorsatz (Tötung M)."
+      },
+      {
+        "category": "Essential",
+        "text": "F, § 315b Abs. 1 Nr. 3 StGB: konkrete Gefahr für fremde Sache von bedeutendem Wert bejahen – Tier als Sache i.S.d. StGB (§ 90a S. 3 BGB), Wert 3.000 € über 750/1.000 €, Beinahe-Unfall durch Ausweichen, konkreter Gefahrzusammenhang + Vorsatz."
+      },
+      {
+        "category": "Essential",
+        "text": "F, §§ 303 Abs. 1, Abs. 3, 22 StGB: Versuch bejahen – Tatentschluss zum Zerstören (Töten des Tieres) + unmittelbares Ansetzen (Zufahren, konkrete Gefährdung)."
+      },
+      {
+        "category": "Essential",
+        "text": "F, § 24 Abs. 1 S. 1 Alt. 1 StGB: Streit Fehlschlag (Einzelakt- vs. Gesamtbetrachtungslehre) entscheiden – bei vertretbarer Begründung Gesamtbetrachtungslehre folgen (Rücksetzen/Wiederanfahren ohne Zäsur möglich = kein Fehlschlag), unbeendeter Versuch, Aufgabe durch Weiterfahren, Freiwilligkeit aus autonomen Motiv (Aufwand) – strafbefreiender Rücktritt, kein § 303."
+      },
+      {
+        "category": "Essential",
+        "text": "A, §§ 315b Abs. 1 Nr. 3, 26 StGB: Anstiftung bejahen – vorsätzliche rechtswidrige Haupttat des F, Bestimmen durch Zuruf (Streit Unrechtspakt mit Begründung ablehnen, Verursachungs-/Kommunikationstheorie genügt), doppelter Anstiftervorsatz."
+      },
+      {
+        "category": "Important",
+        "text": "A, §§ 303 Abs. 1, Abs. 3, 26 StGB: Anstiftung zur versuchten Sachbeschädigung bejahen – limitierte Akzessorietät trotz strafbefreienden Rücktritts des F, Bestimmen + Vorsatz, kein Rücktritt nach § 24 Abs. 2 StGB; Tateinheit § 52 zu Anstiftung § 315b."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht den Diebstahl der Sporttasche allein aus Gewahrsamsbruch bejahen und den fehlenden Enteignungsvorsatz (Gebrauchsanmaßung) übergehen."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht § 315b StGB mit Hinweis auf Handeln im fließenden Verkehr (§ 315c) pauschal ablehnen, ohne Ausnahme des verkehrsfeindlichen Inneneingriffs zu prüfen, und darf nicht Tieren die Sacheigenschaft oder bedeutenden Wert absprechen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2012_2_S206",
+    "prev_items": 14,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "active_items": 14,
+    "fallback_applied": false,
+    "summary": "Beide Versuche bleiben begrifflich und normativ völlig verfehlt und erfüllen keinen Checklist-Punkt; insbesondere wird die EMRK-Rangfrage systematisch invertiert.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Zulässigkeit: Zuständigkeit des BVerfG für Urteilsverfassungsbeschwerde nach Art. 93 Abs. 1 Nr. 4a GG i.V.m. §§ 13 Nr. 8a, 90 ff. BVerfGG benennen."
+      },
+      {
+        "category": "Essential",
+        "text": "Antragsberechtigung/Beschwerdebefugnis des V-Verlags als inländische juristische Person des Privatrechts (GmbH): Grundrechtsfähigkeit nach Art. 19 Abs. 3 GG und Möglichkeit der Verletzung in Art. 5 Abs. 3 GG behaupten; EMRK (Art. 8 Abs. 1 EMRK) ist kein rügefähiges Recht nach Art. 93 Abs. 1 Nr. 4a GG."
+      },
+      {
+        "category": "Important",
+        "text": "Persönlicher Schutzbereich Art. 5 Abs. 3 GG für Verleger: Schutz von Werk- und Wirkbereich (Verbreitung/Darbietung), kein bloßes Berufen auf Künstlergrundrecht des A; wesensmäßige Anwendbarkeit auf GmbH nach Art. 19 Abs. 3 GG begründen (personales Substrat / grundrechtstypische Gefährdungslage, Wirkbereich nicht höchstpersönlich)."
+      },
+      {
+        "category": "Important",
+        "text": "Beschwerdegegenstand, Rechtswegerschöpfung/Subsidiarität, Frist und Form: Urteile von LG, OLG, BGH als Akte öffentlicher Gewalt; § 90 Abs. 2 BVerfGG erschöpft; Frist § 93 Abs. 1 S. 1 BVerfGG (7.7.2008 gegen BGH-Urteil vom 4.7.2008) gewahrt; Vertretung durch Geschäftsführer G, § 23 BVerfGG."
+      },
+      {
+        "category": "Essential",
+        "text": "Prüfungsmaßstab der Urteilsverfassungsbeschwerde darlegen: keine Superrevisionsinstanz, nur spezifische Grundrechtsverletzung (Verkennung von Schutzbereich/Bedeutung/Gewichtung); Verschärfung im Esra-Beschluss (BVerfGE 119, 1) bei Romanverboten zu Vollprüfung der Kunstfreiheitsverletzung anhand konkreter Umstände."
+      },
+      {
+        "category": "Essential",
+        "text": "Sachlicher Schutzbereich Art. 5 Abs. 3 GG: Roman 'Enthüllung' als Kunst nach objektiviertem Kunstbegriff (BVerfGE 30, 173; 119, 1) – freie schöpferische Gestaltung, Formensprache, eigene Erfahrungen zu unmittelbarer Anschauung gebracht; Realitätsnähe/Überzeichnung des Geizes und Selbstverständnis als Roman als Indiz würdigen; Abgrenzung zu bloßer Dokumentation nach Art. 5 Abs. 1 GG – Streitentscheidung mit Begründung genügt in beide Richtungen."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht die Schranken des Art. 5 Abs. 2 GG auf Art. 5 Abs. 3 GG übertragen und nicht die Schranken des Art. 2 Abs. 1 GG 'entleihen'; Art. 5 Abs. 3 GG ist vorbehaltlos, beschränkbar nur durch kollidierendes Verfassungsrecht (verfassungsimmanente Schranken)."
+      },
+      {
+        "category": "Important",
+        "text": "Eingriff und formelle Rechtfertigung: vollständiges gerichtliches Verbreitungsverbot als Eingriff im Wirkbereich (mittelbare Drittwirkung, dem Staat zurechenbar); formelles Gesetz i.S. Vorbehalts des Gesetzes durch §§ 1004 Abs. 1, 823 Abs. 2 BGB i.V.m. Art. 2 Abs. 1 i.V.m. Art. 1 Abs. 1 GG als verfassungsgemäße Grundlage."
+      },
+      {
+        "category": "Essential",
+        "text": "Kollidierendes Verfassungsrecht: allgemeines Persönlichkeitsrecht des B aus Art. 2 Abs. 1 i.V.m. Art. 1 Abs. 1 GG; Betroffenheit nur bei Erkennbarkeit durch hohe Kumulation von Identifizierungsmerkmalen (Alter, Aussehen, Gewohnheiten, Biographie bis ins Detail), ausreichend Erkennbarkeit für Bekanntenkreis – Verfremdung beim Geiz beseitigt Erkennbarkeit nicht."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht Art. 8 Abs. 1 EMRK als unmittelbares Verfassungsgut mit Vorrang vor Art. 5 Abs. 3 GG oder als allgemeines Gesetz i.S. Art. 5 Abs. 2 GG anwenden; EMRK hat nur Rang einfachen Bundesrechts und wirkt höchstens als Auslegungshilfe ohne über GG hinausgehenden Schutzstandard."
+      },
+      {
+        "category": "Important",
+        "text": "Materielle Rechtfertigung – Geeignetheit/Erforderlichkeit: Verbot geeignet; Disclaimer-Hinweis auf Fiktionalität und Teil-/Schwärzungsverbot als mildere Mittel prüfen und mit Begründung verwerfen (ändert Erkennbarkeit nicht, unzumutbares Zurechtstutzen der Kunst)."
+      },
+      {
+        "category": "Essential",
+        "text": "Angemessenheit/praktische Konkordanz nach Esra-Je-desto-Formel abwägen: hohes abstraktes Gewicht der Kunstfreiheit vs. Schwere der Persönlichkeitsverletzung; Fiktionalitätsvermutung, Geiz-Überzeichnung als nicht schwerwiegend, aber Intim-/Sexualdetails als Kernbereich/Intimsphäre mit Menschenwürdebezug und fast fehlende Fiktionalisierung bei hoher Abbild-Urbild-Deckung – Vorrangentscheidung für eines der Rechte methodisch begründet treffen."
+      },
+      {
+        "category": "Optional",
+        "text": "Sondervoten zu BVerfGE 119, 1 diskutieren: Tabuisierung des Sexuellen, Missbrauchsgrenze (Bloßstellung/persönliche Abrechnung, Titel 'Enthüllung'), gesellschaftliches Interesse an Themen – bei sauberer Begründung ist auch Vorrang der Kunstfreiheit vertretbar."
+      },
+      {
+        "category": "Important",
+        "text": "Ergebnis: Verfassungsbeschwerde zulässig, aber nach BGH-/Esra-Linie unbegründet (keine Verletzung Art. 5 Abs. 3 GG, Verkennung des Schutzbereichs wirkt sich nicht aus); gegenteiliges Ergebnis bei vertretbarer Abwägung zugunsten Kunstfreiheit als hilfsgutachtlich gekennzeichnete Alternativlösung akzeptieren."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2022_5_S709",
+    "prev_items": 14,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "active_items": 14,
+    "fallback_applied": false,
+    "summary": "Beide Versuche sind völlig unbrauchbar mit Fantasie-Normen und ohne jede Klausel-, Anspruchs-, Aufrechnungs- und Verjährungsprüfung; kein Checklist-Punkt ist erfasst.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "AGB-Eigenschaft des § 3 MV nach § 305 Abs. 1 S. 1 BGB prüfen und bejahen: vorformuliert/entworfen durch V, für Vielzahl von Verträgen vorgesehen (Mehrfachverwendungsabsicht), Stellen durch V."
+      },
+      {
+        "category": "Essential",
+        "text": "Unwirksamkeit des § 3 MV nach § 307 Abs. 1, Abs. 2 Nr. 1 BGB i.V.m. § 535 Abs. 1 S. 2 Alt. 2 BGB bejahen: starre 5-Jahres-Frist nach kundenfeindlichster Auslegung (§ 305c Abs. 2 BGB) unabhängig vom Renovierungsbedarf, unangemessene Benachteiligung, Verkehrsüblichkeit ändert daran nichts."
+      },
+      {
+        "category": "Important",
+        "text": "Keine geltungserhaltende Reduktion / keine Aufspaltung in Überwälzung und Fristenplan annehmen: Fristenplan und Überwälzung bilden untrennbare Einheit, bei Unwirksamkeit gilt § 306 Abs. 1, Abs. 2 BGB mit § 535 Abs. 1 S. 2 Alt. 2 BGB."
+      },
+      {
+        "category": "Essential",
+        "text": "Anspruch M gegen V auf 1.000 € aus §§ 280 Abs. 1, 241 Abs. 2, 311 Abs. 2 Nr. 1 BGB prüfen und im Ergebnis bejahen: vorvertragliches Schuldverhältnis durch Vertragsverhandlungen, Pflichtverletzung durch Verwenden der unwirksamen Klausel, Vertretenmüssen nach § 276 Abs. 1, 2 BGB (Erkennbarkeit seit langem, Internetrecherche möglich), Schaden nach § 249 Abs. 1 BGB in Höhe der nutzlosen Renovierungsaufwendungen."
+      },
+      {
+        "category": "Important",
+        "text": "Hilfsgutachtlich Anspruch aus §§ 812 Abs. 1 S. 1 Alt. 1, 818 Abs. 2 Alt. 1 BGB prüfen und bejahen: bewusste zweckgerichtete Leistung in Erfüllung vermeintlicher Vertragspflicht, ohne Rechtsgrund wegen § 306 BGB, Wertersatz 1.000 € wegen Unmöglichkeit der Herausgabe."
+      },
+      {
+        "category": "Optional",
+        "text": "Ansprüche aus § 536a Abs. 2 Nr. 1 BGB (kein Mietverhältnis mehr bei Renovierung am 3.3.2023) und aus §§ 677, 683 S. 1, 670 BGB (kein Fremdgeschäftsführungswille, Handeln zur Erfüllung vermeintlicher eigener Pflicht) verneinen."
+      },
+      {
+        "category": "Essential",
+        "text": "Aufrechnungserklärung des V nach § 388 S. 1 BGB i.V.m. §§ 133, 157 BGB bejahen: Äußerung 'keinen Cent' / 'nichts mehr wert' als Aufrechnungswille auslegbar, fehlendes Wort 'Aufrechnung' unschädlich, Eventualaufrechnung unter Rechtsbedingung des Bestehens der Hauptforderung verstößt nicht gegen § 388 S. 2 BGB."
+      },
+      {
+        "category": "Essential",
+        "text": "Gegenforderung V gegen M aus §§ 280 Abs. 1, 241 Abs. 2 BGB dem Grunde nach prüfen: Mietvertrag als Schuldverhältnis, Beschädigung der mitvermieteten Badewanne außerhalb § 538 BGB als Nebenpflichtverletzung, Fahrlässigkeit nach § 276 BGB (alkoholisiertes Stolpern), Schaden 1.000 € nach § 249 Abs. 2 S. 1 BGB; Streit um §§ 280/281 bei Rückgabe in beschädigtem Zustand entscheiden (h.M. Nebenpflicht bei Überschreitung vertragsgemäßen Gebrauchs), vertretbar begründete Gegenansicht (allein §§ 280 Abs. 1, 3, 281 BGB mangels Fristsetzung kein Anspruch) genügt ebenfalls."
+      },
+      {
+        "category": "Important",
+        "text": "Anspruch V aus §§ 989, 990 Abs. 1 S. 1 BGB verneinen: Recht zum Besitz nach § 986 Abs. 1 S. 1 Alt. 1 BGB aus § 535 Abs. 1 S. 1 BGB zum Beschädigungszeitpunkt (4.12.2016), keine Analogie bei 'nicht-so-berechtigtem Besitzer' mangels Regelungslücke."
+      },
+      {
+        "category": "Important",
+        "text": "Anspruch V aus § 823 Abs. 1 BGB dem Grunde nach bejahen (Eigentumsverletzung, Rechtswidrigkeit, Verschulden, Schaden 1.000 €) und Streit um Anwendbarkeit des § 548 Abs. 1 BGB auf Delikt entscheiden: Erstreckung aus Sinn und Zweck (alsbaldige Streitbereinigung, Leerlaufen), vertretbar begründete Gegenansicht mit Regelverjährung §§ 195, 199 BGB genügt bei sauberer Begründung."
+      },
+      {
+        "category": "Essential",
+        "text": "Verjährung der Gegenforderungen und Aufrechnungsverbot nach §§ 390, 214 Abs. 1 BGB bejahen: Anwendbarkeit § 548 Abs. 1 S. 1, S. 2 BGB auf Verschlechterung der Mietsache, Fristbeginn mit Rückgabe 31.8.2022 nach §§ 187 Abs. 1, 188 Abs. 2 Alt. 1, Abs. 3 BGB, Ablauf 28.2.2023, keine Kenntnisabhängigkeit; § 215 BGB verneinen, weil Hauptforderung (c.i.c./Bereicherung) erst mit Renovierung am 3.3.2023 entstand und Gegenforderung nie unverjährt gegenüberstand."
+      },
+      {
+        "category": "Important",
+        "text": "Keine Verjährung der Hauptforderung des M nach § 214 Abs. 1, § 548 Abs. 2 BGB bejahen: § 548 Abs. 2 BGB nicht auf erst nach Beendigung/Rückgabe entstandene Ansprüche (hier 3.3.2023) anwendbar, sonst Verjährungsbeginn vor Entstehung."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht eine geltungserhaltende Reduktion der Schönheitsreparaturklausel vornehmen und M deshalb für verpflichtet halten, weil die Wohnung tatsächlich renovierungsbedürftig war."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht die Aufrechnung an fehlendem Wort 'Aufrechnung', an Bedingungsfeindlichkeit nach § 388 S. 2 BGB oder an fehlender vorheriger Fristsetzung/Mängelanzeige vor Reparatur der Badewanne scheitern lassen und nicht den Verjährungsbeginn nach § 548 Abs. 1 BGB von Kenntniserlangung abhängig machen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2012_2_S201",
+    "prev_items": 16,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "active_items": 16,
+    "fallback_applied": false,
+    "summary": "Beide Versuche sind völlig themaverfehlt und enthalten keine einzige geforderte Prüfung; alle Essential-, Important- und Pitfall-Punkte bleiben ungelöst.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Widerrufsrecht Kaufvertrag: Prüft §312 Abs.1, §355 BGB (Haustürgeschäft auf Universitätsgelände, K als Verbraucherin §13 BGB, V als Unternehmer §14 BGB, kein Ausschluss §312 Abs.3 BGB)."
+      },
+      {
+        "category": "Essential",
+        "text": "Frist Kauf-Widerruf verstrichen: Stellt fest, dass 14-Tage-Frist §355 Abs.2 S.1 BGB am 11.10.2010 mit Aushändigung ordnungsgemäßer Belehrung in Textform §355 Abs.3 S.1 BGB zu laufen begann und am 27.10.2010 abgelaufen war, sodass Widerruf des Kaufvertrags nach §312 BGB verspätet ist."
+      },
+      {
+        "category": "Important",
+        "text": "Begründet Fristbeginn Kauf trotz fehlenden Vertragsschlusses am 11.10.: Bezugspunkt ist Willenserklärung der K, nicht Vertragsschluss; keine §312d Abs.2 BGB oder §495 Abs.2 S.1 Nr.2 lit.a BGB analog; vorab erteilte Belehrung bei Antrag genügt bei konkretem Vertragsbezug (vertretbare Gegenansicht mit Begründung zulässig)."
+      },
+      {
+        "category": "Essential",
+        "text": "Widerrufsrecht Darlehen: Bejaht entgeltlichen Verbraucherdarlehensvertrag §491 Abs.1 BGB (K Verbraucherin, X-Bank Unternehmerin, kein §491 Abs.2,3 BGB) mit Widerrufsrecht §495 Abs.1 BGB."
+      },
+      {
+        "category": "Essential",
+        "text": "Frist Darlehens-Widerruf noch offen: Fristbeginn erst mit Vertragsschluss und Pflichtangaben im Vertrag am 15.10.2010, §495 Abs.2 S.1 Nr.1, Nr.2 lit.a BGB, daher am 27.10.2010 noch nicht abgelaufen; Widerruf bis Ablauf 29.10.2010 (§§187 Abs.1,188 Abs.1 BGB) in Textform gegenüber X-Bank §355 Abs.1 S.2 BGB möglich, Absendung genügt."
+      },
+      {
+        "category": "Important",
+        "text": "Subsidiarität §312 BGB für Darlehen: Prüft, dass daneben bestehendes §312-Widerrufsrecht nach §312a BGB hinter §495 BGB zurücktritt."
+      },
+      {
+        "category": "Essential",
+        "text": "Verbundene Verträge §358 Abs.3 S.1, S.2 BGB: Bejaht Finanzierung des Kaufpreises durch Darlehen und wirtschaftliche Einheit, weil Bank sich Mitwirkung des V bei Anbahnung bediente."
+      },
+      {
+        "category": "Essential",
+        "text": "Widerrufserstreckung §358 Abs.2 S.1 BGB: Folgert, dass Widerruf des Darlehens auch Bindung an Kaufvertrag entfallen lässt und damit trotz verfristetem §312-Widerruf Lösung vom Kauf ermöglicht."
+      },
+      {
+        "category": "Important",
+        "text": "Rückabwicklung nur Bank-Kunde §358 Abs.4 S.3 BGB: K kann von X-Bank Rückzahlung der 500 € Anzahlung nach §§358 Abs.4 S.3, S.1, 357 Abs.1 S.1, 346 Abs.1 BGB verlangen, muss Computer an X-Bank zurücksenden §357 Abs.2 S.1 BGB, Kosten trägt Bank §357 Abs.2 S.2 BGB (unfreier Versand), keine Ratenzahlungspflicht mehr."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht K zur Rückzahlung der von der Bank an V überwiesenen 1.000 € an die Bank verpflichten; insoweit muss sich Bank an V halten."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf für den Fristbeginn beim Haustür-Widerruf nicht ohne Begründung Vertragsschluss/Auftragsbestätigung (15.10.) oder Lieferung (26.10.) verlangen und dadurch Verfristung verneinen."
+      },
+      {
+        "category": "Essential",
+        "text": "Schmerzensgeld-Anspruch §536a Abs.1 Alt.1 BGB i.V.m. Vertrag mit Schutzwirkung zugunsten Dritter und §253 Abs.2 BGB: Prüft Mietvertrag V-M, Einbeziehung der Arbeitnehmerin K (Leistungsnähe, Schutz-/Fürsorgepflicht des M, Erkennbarkeit, Schutzbedürftigkeit) und verschuldensunabhängige Garantiehaftung."
+      },
+      {
+        "category": "Important",
+        "text": "Anfänglicher Mangel: Subsumiert Konstruktionsfehler der Balkonbefestigung als bei Vertragsschluss Herbst 2008 bereits vorhandene Gefahrenquelle/Mangel §536 BGB, Abgrenzung zu bloßem späterem Verschleiß/Korrosion; Schadenseintritt 2010 unerheblich."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf für §536a Abs.1 Alt.1 BGB kein Verschulden des V verlangen und darf Anspruch nicht wegen Insolvenz von Hersteller und M oder fehlendem eigenem Mietvertrag der K verneinen."
+      },
+      {
+        "category": "Optional",
+        "text": "Empfehlung R an K Teil 1: Rät zu fristgerechtem Widerruf des Darlehens bis 29.10. in Textform, Rückforderung 500 € von Bank und Rücksendung originalverpackten Computers an Bank auf deren Kosten; weist auf vernachlässigbare Nutzungs-/Zinsansprüche hin."
+      },
+      {
+        "category": "Optional",
+        "text": "Empfehlung R an K Teil 2: Rät, V auf angemessenes Schmerzensgeld aus §536a Abs.1 Alt.1 BGB in Anspruch zu nehmen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2014_6_S692",
+    "prev_items": 16,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "active_items": 16,
+    "fallback_applied": false,
+    "summary": "Beide Versuche sind völlig abwegig (§§111,120,212 u.a.) und leisten keinen einzigen Checklist-Punkt; alle Lücken bleiben ungelöst.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "§ 242 Abs. 1 StGB: Wegnahme fremder beweglicher Sachen (Werkzeugkasten samt Werkzeug, Bruch fremden und Begründung eigenen Gewahrsams) und Vorsatz prüfen."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 242 Abs. 1 StGB: Zueignungsabsicht auch für nur zum Transport mitgenommenen Werkzeugkasten problematisieren und mit Begründung bejahen (Nutzung als Transportmittel / Eigenbesitzer-Hypothese); begründete Gegenansicht (nur am Inhalt) als vertretbar werten."
+      },
+      {
+        "category": "Important",
+        "text": "§ 243 Abs. 1 S. 2 Nr. 1 StGB: begehbaren Verschlag als anderen umschlossenen Raum einordnen und Einbrechen durch Aushebeln des Schlosses bejahen."
+      },
+      {
+        "category": "Important",
+        "text": "§ 243 Abs. 1 S. 2 Nr. 2 StGB: prüfen und verneinen – Werkzeugkasten dient Aufbewahrung/Transport, sichert nicht gegen ordnungswidrigen Zugriff, daher kein verschlossenes Behältnis."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 244 Abs. 1 Nr. 1 lit. a Var. 2 StGB: Schraubendreher (20 cm, griffbereit als Einbruchsmittel) als gefährliches Werkzeug beim Diebstahl einordnen – Streit um subjektive Widmung/Vorbehalt vs. BGH (BGHSt 52, 257, keine Gebrauchsabsicht nötig, ex-ante-Prognose, Verletzungspotenzial als Stichwerkzeug) entscheiden, Gegenansicht bei sauberer Begründung vertretbar."
+      },
+      {
+        "category": "Important",
+        "text": "§ 244 Abs. 1 Nr. 1 lit. a Var. 2 StGB: Werkzeugkasten als erst durch Tat erlangtes Tatobjekt als 'bei sich geführt' prüfen (Verfügungsmöglichkeit ab Wahrnehmen als griffbereit) und Gefährlichkeit als Schlagwaffe (Metall, Wucht) bejahen; Vorsatz zum Mitführen darlegen."
+      },
+      {
+        "category": "Important",
+        "text": "§ 123 Abs. 1 StGB: Hausfriedensbruch durch Eindringen in durch hüfthohen Zaun gesichertes Schrebergartengrundstück bejahen."
+      },
+      {
+        "category": "Important",
+        "text": "§ 303 Abs. 1 StGB: Sachbeschädigung am Verschlag/Schloss durch Aushebeln (Substanzverletzung / Aufhebung der Schutzfunktion) bejahen."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 252 StGB, objektiv: frische Tat (vollendet, nicht beendet, enger Zeit-Raum-Zusammenhang nach Zaunüberstieg) und 'Betreffen' (M/N bemerken A, Streit: jedes Zusammentreffen vs. Bemerken/'etwas stimmt nicht') sowie Gewalt (Ellbogenstöße/Tritte und Schleudern der Kiste) subsumieren."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 252 StGB, subjektiv: Beutesicherungsabsicht für Schläge/Tritte bejahen, für Kistenwurf auf N verneinen (A will nur noch entkommen, lässt Beute zurück) – dennoch § 252 insgesamt durch erste Gewaltakte als verwirklicht ansehen."
+      },
+      {
+        "category": "Essential",
+        "text": "§§ 252, 250 Abs. 1 Nr. 1 lit. a StGB: Qualifikation durch Beisichführen gefährlicher Werkzeuge (Schraubendreher und Werkzeugkasten i.S. § 244) bejahen."
+      },
+      {
+        "category": "Important",
+        "text": "§§ 252, 250 Abs. 2 Nr. 1 Var. 2 StGB: Verwenden des Werkzeugkastens verneinen, weil bei Aufgabe der Beutesicherungsabsicht Finalität/Beendigung des § 252 entfällt und Gewalt nicht mehr 'bei der Tat' erfolgt."
+      },
+      {
+        "category": "Important",
+        "text": "§§ 223 Abs. 1, 224 Abs. 1 Nr. 2 Var. 2 StGB: gefährliche Körperverletzung an N durch wuchtigen Wurf des beladenen Metallkastens (körperliche Misshandlung/Gesundheitsschädigung durch Prellung, Eignung für erhebliche Verletzungen bei Kanten-/Ecktreffer) bejahen."
+      },
+      {
+        "category": "Optional",
+        "text": "Konkurrenzen: §§ 123, 303 StGB zu §§ 242, 243 StGB in Tateinheit (§ 52 StGB) stellen – keine Konsumtion durch Regelbeispiele (BGH NJW 2002, 150), Gegenansicht mit Begründung vertretbar; §§ 242, 243 verdrängt durch §§ 252, 250; §§ 252, 250 in Tatmehrheit (§ 53 StGB) zu §§ 223, 224."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht für § 244 Abs. 1 Nr. 1 lit. a / § 250 Abs. 1 Nr. 1 lit. a eine Verwendungsabsicht oder einen inneren Verwendungsvorbehalt verlangen und deshalb das Beisichführen verneinen."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht aus der Aufgabe der Beutesicherungsabsicht beim Kistenwurf folgern, § 252 StGB sei insgesamt nicht verwirklicht, und darf nicht den Kistenwurf als Verwenden i.S. § 250 Abs. 2 Nr. 1 bejahen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2008_4_S382",
+    "prev_items": 14,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "active_items": 14,
+    "fallback_applied": false,
+    "summary": "Beide Versuche versagen vollständig im Sachenrecht und weichen auf Strafrecht bzw. nicht existente Normen aus; kein Checklist-Punkt wird auch nur ansatzweise korrekt gelöst.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "§ 985 BGB (S gegen H) verneinen: S hat kein Eigentum erworben, da zur Übereignung nach § 929 S.1 BGB neben Übergabe dingliche Einigung erforderlich ist, L und S aber nur Verwahrung vereinbarten."
+      },
+      {
+        "category": "Important",
+        "text": "Besitzlage vor Entwendung nach §§ 854, 855 BGB prüfen: A als weisungsabhängige Angestellte ist Besitzdienerin, S ist unmittelbare Besitzerin; mit Entwendung für sich selbst endet Besitzdienerschaft, S verliert Besitz durch verbotene Eigenmacht nach § 858 Abs.1 BGB."
+      },
+      {
+        "category": "Important",
+        "text": "§ 861 Abs.1 BGB (S gegen H) verneinen: H als Besitznachfolgerin muss Fehlerhaftigkeit nach § 858 Abs.2 S.2 BGB nur bei Erbschaft oder Kenntnis bei Besitzerwerb gegen sich gelten lassen; H hatte keine Kenntnis, besitzt S gegenüber nicht fehlerhaft."
+      },
+      {
+        "category": "Important",
+        "text": "§ 1007 Abs.1 BGB (S gegen H) verneinen: H war bei Besitzerwerb gutgläubig i.S.v. § 932 Abs.2 BGB analog hinsichtlich fehlenden Besitzrechts gegenüber S, da Kauf per Kleinanzeige üblichem Verfahren entsprach und kein Anlass zu Zweifeln bestand; Kaufvertrag mit A begründet kein Besitzrecht gegenüber S."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 1007 Abs.2 BGB (S gegen H) bejahen: S war frühere unmittelbare Besitzerin, H ist aktuelle Besitzerin, Sache ist S abhanden gekommen i.S.v. § 935 Abs.1 S.1, S.2 BGB durch Diebstahl der Besitzdienerin A ohne Willen der S; deshalb kein gutgläubiger Eigentumserwerb der H nach §§ 929, 932 BGB, kein Recht zum Besitz nach §§ 1007 Abs.3 S.2, 986 BGB aus Kaufvertrag mit A."
+      },
+      {
+        "category": "Optional",
+        "text": "§ 812 Abs.1 S.1 Alt.2 BGB (Eingriffskondiktion auf Herausgabe) prüfen und verneinen: Sperre § 993 Abs.1 HS 2 BGB greift nicht für Herausgabe und mangels Eigentums der S ein, aber kein Erwerb 'auf Kosten' der S wegen fehlender Unmittelbarkeit (Besitzverlust S bereits durch A, Besitzerwerb H nur von A); Streit Leistungsvorrang vs. Wertung § 935 BGB darf mit Begründung offengelassen werden."
+      },
+      {
+        "category": "Essential",
+        "text": "Variante § 985 BGB (L gegen H) im Entstehen bejahen: L blieb Eigentümerin, weder Verwahrungsübergabe an S noch Veräußerung A an H übertrug Eigentum, da H wegen Abhandenkommens nach § 935 Abs.1 BGB nicht gutgläubig nach §§ 929 S.1, 932 BGB erwerben konnte; H ist unmittelbare Besitzerin ohne Recht zum Besitz nach § 986 BGB."
+      },
+      {
+        "category": "Important",
+        "text": "Kein Recht zum Besitz der H nach § 986 BGB aus §§ 1000, 994 ff. BGB annehmen: Nach h.L. begründet Zurückbehaltungsrecht § 1000 BGB nur Einrede mit Zug-um-Zug-Verurteilung, beseitigt Vindikationslage nicht; mit sauberer Begründung vertretbar ist Gegenansicht der Rechtsprechung."
+      },
+      {
+        "category": "Important",
+        "text": "Durchsetzbarkeit § 985 BGB nur Zug um Zug nach §§ 1000, 996 BGB: Einbau Sonnenschutzdach (400 €) ist Verwendung, nicht notwendig i.S.v. § 994 BGB (nur Komfort), aber ggf. nützlich i.S.v. § 996 BGB (gutgläubig, unverklagt vor Rechtshängigkeit/§ 990-Haftung, Werterhöhung noch vorhanden); Einrede §§ 273, 996 BGB scheitert an Fälligkeit § 1001 BGB, § 1002 S.2 BGB steht nicht entgegen."
+      },
+      {
+        "category": "Essential",
+        "text": "Ergebnis Variante Herausgabe: L kann von H Herausgabe aus § 985 BGB (konkurrierend § 1007 Abs.2 BGB) nur Zug um Zug gegen Ersatz der Sonnendachkosten in Höhe der noch vorhandenen Werterhöhung verlangen."
+      },
+      {
+        "category": "Important",
+        "text": "§ 1007 Abs.2 BGB (L gegen H) bejahen: L war im Zeitpunkt der Entwendung mittelbare Besitzerin nach § 868 BGB kraft Verwahrungs-Besitzmittlungsverhältnisses mit S; Abhandenkommen auch gegenüber L, da Wegnahme durch A ohne Willen der Besitzmittlerin S erfolgte; kein Besitzrecht H nach §§ 1007 Abs.3 S.2, 986 BGB."
+      },
+      {
+        "category": "Important",
+        "text": "Kein Nutzungsersatz für zweimonatige Nutzung: §§ 987, 989 BGB scheitern mangels Voraussetzungen § 990 BGB (H weder verklagt noch bösgläubig), Bereicherungsanspruch auf Nutzungen nach § 812 Abs.1 S.1 Alt.2 BGB ist bei redlichem unverklagtem Besitzer durch § 993 Abs.1 HS 2 BGB gesperrt."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht einen gutgläubigen Eigentumserwerb der H nach §§ 929, 932 BGB bejahen oder das Abhandenkommen nach § 935 BGB verneinen, weil A Besitzdienerin war oder H den Diebstahl nicht kannte."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht nach der Entwendung eine fortbestehende Besitzdienerschaft der A annehmen und S weiterhin unmittelbaren Besitz zuschreiben oder § 861 BGB bzw. § 1007 Abs.1 BGB wegen Gutgläubigkeit der H bejahen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2020_5_S462",
+    "prev_items": 15,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "active_items": 15,
+    "fallback_applied": false,
+    "summary": "Beide Versuche sind völlig verfehlt und enthalten keine tragfähige Klausurstruktur; kein Checklist-Punkt wird beherrscht.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Anspruch B gegen G aus Bürgschaftsvertrag §§ 765 Abs.1, 488 Abs.1 S.2 BGB prüfen: wirksamer Bürgschaftsvertrag plus wirksamer Darlehensvertrag (Akzessorietät)."
+      },
+      {
+        "category": "Essential",
+        "text": "Rechtsnatur des Bürgschaftsvertrags bestimmen: privatrechtlicher Vertrag (fiskalische Kreditsicherung, Wirtschaftsförderung ohne enge unlösbare Beziehung zu öffentlicher Aufgabe), daher BGB direkt anwendbar, nicht §§ 54 ff. BWVwVfG über § 62 S.2 BWVwVfG."
+      },
+      {
+        "category": "Essential",
+        "text": "Vertretung der G durch D nach § 164 Abs.1 S.1 BGB prüfen: Handeln im fremden Namen (§ 164 Abs.2 BGB: G als Bürgin genannt, Siegel, Zusatz „i.A. Der Bürgermeister\") bejahen, aber fehlende Vertretungsmacht feststellen (laut Sachverhalt keine Bevollmächtigung, keine Außenvertretung)."
+      },
+      {
+        "category": "Important",
+        "text": "Anscheinsvollmacht des D verneinen (§ 164 Abs.1 BGB): kein wiederholtes längerfristiges Auftreten als Vertreter, das G bei Sorgfalt hätte erkennen/verhindern müssen."
+      },
+      {
+        "category": "Essential",
+        "text": "Genehmigungserfordernis nach § 88 Abs.2 S.2 BWGemO bejahen: Bürgschaft nicht im Rahmen laufender Verwaltung (keine regelmäßige Wiederkehr, erhebliche finanzielle Bedeutung, 100.000 EUR), Genehmigung unterstellt weder erteilt noch erteilbar."
+      },
+      {
+        "category": "Essential",
+        "text": "Folge fehlender Genehmigung nach § 117 Abs.1 Hs.1 BWGemO feststellen: schwebend unwirksames bzw. endgültig unwirksames bürgerlich-rechtliches Geschäft; deshalb §§ 177 ff. BGB (Genehmigung der Vertretung) nicht anwendbar, kein wirksamer Bürgschaftsvertrag B-G."
+      },
+      {
+        "category": "Important",
+        "text": "Anspruch B gegen G aus c.i.c. §§ 280 Abs.1, 311 Abs.2, 241 Abs.2 BGB prüfen und verneinen: keine Zurechnung des D-Handelns analog § 31 BGB (D kein verfassungsmäßig berufener Vertreter, keine Repräsentantenstellung, keine Außenvertretungsbefugnis) und keine Zurechnung nach § 311 Abs.2 BGB als Geschäftsherr (Handeln ohne Wissen/gegen Willen der G)."
+      },
+      {
+        "category": "Important",
+        "text": "Anspruch B gegen G aus § 839 Abs.1 S.1 BGB i.V.m. Art.34 S.1 GG verneinen: kein Handeln in Ausübung öffentlichen Amtes, sondern rein privatrechtlich-fiskalisches Handeln, daher keine Haftungsüberleitung auf G."
+      },
+      {
+        "category": "Important",
+        "text": "Ansprüche B gegen G aus §§ 823 Abs.1, 31 BGB und §§ 823 Abs.2, 31 BGB verneinen: bei § 823 Abs.1 BGB kein absolutes Recht verletzt (bloßes Vermögen nicht erfasst, D zudem kein Repräsentant i.S. § 31 BGB); bei § 823 Abs.2 BGB § 88 Abs.2 S.2 BWGemO kein Schutzgesetz (Schutz nur der Gemeinde vor Überlastung, nicht des Vertragspartners)."
+      },
+      {
+        "category": "Important",
+        "text": "Anspruch B gegen G aus § 831 Abs.1 BGB verneinen: zwar anwendbar bei privatrechtlichem Handeln (kein Vorrang Art.34 GG) und D als Verrichtungsgehilfe (Weisungsabhängigkeit/Direktion), aber Handeln nicht „in Ausführung der Verrichtung\" bei vorsätzlicher Kompetenzüberschreitung ohne Prägung durch Fürsorge für Vermögen der B."
+      },
+      {
+        "category": "Essential",
+        "text": "Haftung D aus § 179 Abs.1 BGB verneinen: Vertreter ohne Vertretungsmacht, aber § 179 BGB unanwendbar, weil Geschäft auch bei ordnungsgemäßer Bevollmächtigung wegen § 117 Abs.1 BWGemO unwirksam wäre (B darf nicht besser stehen als bei wirksamer Vertretung). Ebenso Eigenhaftung aus Bürgschaft (§ 765 BGB) und aus §§ 280 Abs.1, 311 Abs.2 / Abs.3, 241 Abs.2 BGB verneinen (kein Eigenvertrag, kein Schuldverhältnis, kein besonderes persönliches Vertrauen/Gewähr des D)."
+      },
+      {
+        "category": "Essential",
+        "text": "Anspruch B gegen D aus § 839 Abs.1 S.1 BGB (ohne Art.34 GG bei fiskalischem Handeln) prüfen: D Beamter im statusrechtlichen Sinn, Verletzung drittschützender Amtspflicht zur Wahrung der Zuständigkeitsgrenzen mit Vorsatz (Wissen um fehlende Zuständigkeit), drittschützend nach BGH bei innerer Beziehung zur zu schützenden Belangen."
+      },
+      {
+        "category": "Essential",
+        "text": "Schaden i.S. § 839 BGB verneinen (derzeit): bei rechtmäßigem Alternativverhalten (Verweigerung/Verweis, keine Genehmigung nach § 88 Abs.2 S.2 BWGemO möglich) wäre ebenfalls keine wirksame Bürgschaft entstanden; bloßer Abschluss ungesicherten Darlehens kein ersatzfähiger Schaden nach Differenzhypothese §§ 249 ff. BGB (Sicherungsfall § 771 S.1 BGB noch nicht eingetreten, Bereicherungsverbot, geringerer Bilanzwert allein genügt nicht). Ergebnis: derzeit kein Anspruch gegen G und kein durchsetzbarer Anspruch gegen D."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht § 823 Abs.1 BGB auf bloßes Vermögen anwenden, nicht Art.34 S.1 GG auf fiskalisch-privatrechtliches Handeln erstrecken, nicht § 179 BGB trotz endgültiger Unwirksamkeit nach § 117 BWGemO bejahen und nicht ohne Voraussetzungen eine Anscheins-/Duldungsvollmacht annehmen."
+      },
+      {
+        "category": "Optional",
+        "text": "Zusatzfrage Rechtsweg für Staatshaftung zutreffend bestimmen: ordentlicher Rechtsweg, erstinstanzlich Landgericht gem. Art.34 S.3 GG, § 40 Abs.2 S.1 Hs.1 VwGO, § 71 Abs.2 Nr.2 GVG."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2022_6_S896",
+    "prev_items": 15,
+    "addressed_indices": [],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "active_items": 15,
+    "fallback_applied": false,
+    "summary": "Beide Versuche sind völlig abwegig mit falschen Normen und ohne Subsumtion; kein einziger Checklist-Punkt wird auch nur ansatzweise beherrscht.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Verneint Vollendung §§ 253 Abs.1, 255 StGB (Zahlungsversprechen): formloses Zahlungsehrenwort i.H.v. 10.000 € hat keine unmittelbar vermögensmindernde Wirkung und begründet auch keinen Gefährdungsschaden."
+      },
+      {
+        "category": "Important",
+        "text": "Bejaht Drohung mit gegenwärtiger Gefahr für Leib/Leben (§§ 253, 255 StGB) durch An-den-Kopf-Halten der täuschend echten, durchgeladenen Schreckschusspistole (konkludente Todesdrohung); Unerheblichkeit dass nur Schreckschusswaffe, Zurechnung an A nach § 25 Abs.2 StGB."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht allein aus Schweißausbrüchen/Angstgefühlen des O Gewalt i.S.d. §§ 240, 253, 255 StGB herleiten; rein erwartungsbezogene psychosomatische Folgen machen aus Drohung keine Gewalt."
+      },
+      {
+        "category": "Essential",
+        "text": "Bejaht Versuch §§ 253 Abs.1, 255, 250, 22, 23 Abs.1, 25 Abs.2 StGB (künftige Geldübergabe 10.000 € als tauglicher Nötigungserfolg/Vermögensverfügung) mit Tatentschluss und unmittelbarem Ansetzen bereits durch Nötigungshandlung trotz erst später beabsichtigter Zahlung."
+      },
+      {
+        "category": "Essential",
+        "text": "Differenziert bei Vermögensnachteil/Bereicherung: kein Nachteil bzgl. 5.000 € Darlehen an A wegen fälliger, durchsetzbarer Forderung § 488 Abs.1 S.2 BGB, aber Nachteil/Rechtswidrigkeit bzgl. 5.000 € 'Entschädigung' an E mangels zivilrechtlichen Anspruchs (freiwillige Geschenke, unbeachtlicher Motivirrtum), mit Eigenbereicherungsabsicht E und Fremdbereicherungsabsicht A."
+      },
+      {
+        "category": "Important",
+        "text": "Bejaht Vorsatz bzgl. Rechtswidrigkeit der Bereicherung (§§ 253, 255 StGB) trotz moralischem Recht-Gefühl: nur vage Vorstellung ('mindestens dieselbe Summe', 'Schmarotzertum') genügt für dolus eventualis, kein Tatbestandsirrtum § 16 Abs.1 S.1 StGB."
+      },
+      {
+        "category": "Important",
+        "text": "Prüft Qualifikation § 250 Abs.2 Nr.1 Alt.2 StGB (Verwenden) anhand Schreckschusspistole mit Druckaustritt nach vorn und entscheidet Streit Waffe (BGH) vs. anderes gefährliches Werkzeug (h.L. i.S.v. § 224 Abs.1 Nr.2 StGB) methodisch begründet; Gegenansicht vertretbar, Verwendung durch Vorhalten bejaht und A nach § 25 Abs.2 StGB zugerechnet."
+      },
+      {
+        "category": "Important",
+        "text": "Verneint § 250 Abs.2 Nr.3 lit.a StGB (schwere körperliche Misshandlung): Schläge gegen Brust und Zigaretten-Brandwunden im Gesicht erreichen trotz Schmerzen keine gravierenden Gesundheitsfolgen; restriktive Auslegung (Gegenbegründung zu Brandwunden vertretbar)."
+      },
+      {
+        "category": "Essential",
+        "text": "Verneint § 239a Abs.1 Alt.1, 25 Abs.2 StGB: zwar Entführen/Sich-Bemächtigen durch Fesseln und Verbringen in Schrebergartenhäuschen mit Erpressungsabsicht bzgl. E-Anteil und stabiler Zwischenlage, aber kein zeitlich-funktionaler Zusammenhang, weil Geldübergabe erst nach Ende der Zwangslage und Zahlungsversprechen nicht vermögensrelevant ist."
+      },
+      {
+        "category": "Essential",
+        "text": "Bejaht § 239b Abs.1 Alt.1, 25 Abs.2 StGB: Entführen plus Nötigungsabsicht durch konkludente Todesdrohung (§ 226 StGB-Maßstab) zu beliebigem Nötigungserfolg; Zahlungsversprechen noch während Zwangslage genügt als eigenständiger Teilerfolg, keine Vermögensrelevanz erforderlich, zeitlich-funktionaler Zusammenhang gegeben."
+      },
+      {
+        "category": "Important",
+        "text": "Bejaht §§ 223 Abs.1, 224 Abs.1 Nr.2 Alt.2, Nr.3, Nr.4, 25 Abs.2 StGB und verneint Nr.5: brennende Zigarette im Gesicht als gefährliches Werkzeug, hinterlistiger Überfall durch Locken unter Vorwand auf entlegenen Parkplatz (mehr als Ausnutzen Überraschung; Gegenansicht vertretbar), gemeinschaftliche Begehung, keine (auch abstrakte) Lebensgefahr."
+      },
+      {
+        "category": "Optional",
+        "text": "Bestimmt Konkurrenzen zutreffend: §§ 239b, 25 Abs.2 StGB in Tateinheit (§ 52 StGB) mit versuchter schwerer räuberischer Erpressung und gefährlicher Körperverletzung; §§ 239, 240, 241, 30 Abs.2 StGB zurücktretend/subsidiär, § 250 Abs.1 Nr.1 lit.a hinter Abs.2."
+      },
+      {
+        "category": "Essential",
+        "text": "Bejaht Tatbestand § 185 StGB durch 'dreckiges Maul'/'totaler Versager' mit Vorsatz und verneint Rechtfertigung § 193 StGB nach Abwägung Meinungsfreiheit Art.5 Abs.1 GG vs. Ehrschutz (kein Sachbeitrag, persönliche Herabsetzung, ordinäre Wortwahl; Gegenansicht nur mit sehr guter Begründung vertretbar)."
+      },
+      {
+        "category": "Important",
+        "text": "Erkennt § 185 StGB als absolutes Antragsdelikt § 194 Abs.1 S.1 StGB (Prozessvoraussetzung, kein öffentliches Interesse ersetzbar) und prüft selbständiges Antragsrecht der D nach § 194 Abs.3 S.1, §§ 77, 77a StGB: M als Amtsträger § 11 Abs.1 Nr.2 lit.c StGB bei Jobcenter als Behörde (§ 44b SGB II, Art.91e GG) während/in Beziehung auf Dienst."
+      },
+      {
+        "category": "Important",
+        "text": "Prüft Wirksamkeit des Online-Strafantrags per 'Onlinewache' am Formerfordernis schriftlich § 158 Abs.2 StPO (Zweck: Identität/Inhaltssicherung, weiter Schriftbegriff, konkludenter Antrag möglich) und entscheidet begründet über Frist (§ 77b StGB, noch am Tattag) und fehlenden Antrag des M; Ergebnis trägt Einstellung § 170 Abs.2 StPO wegen dauerndem Verfahrenshindernis (rechtlicher Grund, trotz beweisbarer Tat)."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2011_1_S50",
+    "prev_items": 15,
+    "addressed_indices": [
+      2,
+      9
+    ],
+    "remaining_indices": [
+      0,
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "active_items": 13,
+    "fallback_applied": false,
+    "summary": "Policy zeigt keinerlei Fortschritt, operiert mit völlig abwegigen Normen (§§473,133,123,388) und verfehlt alle Kernprobleme; nur die beiden engen Pitfall-Fehlschlüsse werden zufällig nicht begangen.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Anspruch des A auf Kaufpreisrückzahlung aus §§ 346 Abs. 1, 323 Abs. 1, 437 Nr. 2 BGB prüfen (Kaufvertrag § 433 BGB als Ausgangspunkt)."
+      },
+      {
+        "category": "Important",
+        "text": "Sachmangel § 434 Abs. 1 S. 2 Nr. 2 BGB (fehlende Erwärmungsfunktion, keine Eignung für gewöhnliche Verwendung) und Vorliegen bereits bei Gefahrübergang §§ 434, 446 BGB (Produktionsfehler) subsumieren."
+      },
+      {
+        "category": "Important",
+        "text": "Fälligen, durchsetzbaren Nacherfüllungsanspruch §§ 437 Nr. 1, 439 BGB und Nichtleistung des V feststellen (kein § 275 BGB, kein § 439 Abs. 3 BGB; Verschulden nach § 323 Abs. 1 BGB unbeachtlich)."
+      },
+      {
+        "category": "Essential",
+        "text": "Fehlen einer Fristbestimmung i.S.d. § 323 Abs. 1 BGB feststellen und Verbrauchsgüterkauf §§ 474 Abs. 1, 13, 14 BGB (A Verbraucher, V Unternehmer, bewegliche Sache) bejahen, sodass Ablauf einer angemessenen Frist nach Art. 3 Abs. 5 Verbrauchsgüterkaufrichtlinie bei methodisch begründeter Auslegung (§ 323 Abs. 2 Nr. 3 oder § 440 S. 1 BGB oder Rechtsfortbildung) für Rücktritt genügt."
+      },
+      {
+        "category": "Essential",
+        "text": "Erfüllungsort der Nacherfüllung bestimmen: Streit (Belegenheitsort vs. ursprünglicher Erfüllungsort vs. § 269 BGB) methodisch begründet entscheiden, im Regelfall über § 269 Abs. 1, Abs. 2 BGB Ladenlokal des V in Bielefeld; eine gut begründete Gegenansicht mit konsequenter Folgedurchführung erfüllt den Punkt ebenfalls."
+      },
+      {
+        "category": "Important",
+        "text": "Vereinbarkeit des Erfüllungsorts beim V mit der Richtlinie prüfen: Unentgeltlichkeit Art. 3 Abs. 2, Abs. 3 S. 1 i.V.m. Abs. 4 (Kostenersatz/Vorschuss § 439 Abs. 2 BGB, von V angeboten) und keine erheblichen Unannehmlichkeiten Art. 3 Abs. 3 S. 3 (Verpackung/Versand bzw. kurze Wege in Bielefeld zumutbar)."
+      },
+      {
+        "category": "Important",
+        "text": "Obliegenheit des A zur Zurverfügungstellung/Untersuchungsgelegenheit (BGH VIII ZR 310/08) prüfen und Verletzung durch Verweigerung der Verbringung in den Laden bejahen, sodass keine wirksame Ingangsetzung der Nacherfüllungsfrist erfolgte."
+      },
+      {
+        "category": "Essential",
+        "text": "Im Ergebnis für A den Rücktritt und Kaufpreisrückzahlungsanspruch verneinen, weil Fristsetzungserfordernis § 323 Abs. 1 BGB mangels wirksamer Aufforderung mit Bereitstellung nicht erfüllt ist."
+      },
+      {
+        "category": "Important",
+        "text": "Anspruch V gegen B auf Vorschussrückzahlung aus § 280 Abs. 1 BGB prüfen und Streit zum unberechtigten Mangelbeseitigungsverlangen als Pflichtverletzung i.S.d. § 241 Abs. 2 BGB darstellen und begründet entscheiden; Verneinung hier wegen fehlenden Erkennens/fahrlässigen Verkennens (unverschuldeter Bedienungsfehler des E)."
+      },
+      {
+        "category": "Essential",
+        "text": "Anspruch V gegen B aus § 812 Abs. 1 S. 1 Fall 1 BGB (ggf. i.V.m. § 818 Abs. 2 BGB) bejahen: Etwas (Geld/Auszahlungsanspruch) durch Leistung (zweckgerichtete Vorschusszahlung) ohne Rechtsgrund, weil bei nachträglich festgestellter Mangelfreiheit kein Nacherfüllungs- und kein Vorschussanspruch § 439 Abs. 2 BGB ('zum Zwecke der Nacherfüllung') bestand und Wertungen aus BGH VIII ZR 246/06 (Verschuldenserfordernis im Schadensersatz) nicht auf Bereicherung übertragbar sind."
+      },
+      {
+        "category": "Optional",
+        "text": "Frage einer Wissenszurechnung zwischen B und E für § 280 Abs. 1 BGB als entbehrlich behandeln, da schon objektiv kein schuldhaftes Verkennen vorliegt."
+      },
+      {
+        "category": "Important",
+        "text": "Ansprüche B gegen V auf Rückversand nach Trier aus § 433 Abs. 1 BGB, § 280 Abs. 1 BGB und § 812 Abs. 1 S. 1 Fall 1 BGB verneinen: Erfüllungsort § 269 Abs. 1, Abs. 2 BGB am Geschäftssitz des V, daher nur Herausgabe dort, keine Versendungspflicht; Aufforderung zum Einsenden war bei unerkannter Mangelfreiheit keine Pflichtverletzung des V."
+      },
+      {
+        "category": "Optional",
+        "text": "Dogmatischen Weg zur Richtlinienkonformität des § 323 Abs. 1 BGB (Wortlautgrenze, Rechtsfortbildung 'Quelle', § 323 Abs. 2 Nr. 3 BGB vs. § 440 S. 1 Fall 3 BGB) erörtern; Bonusaspekt ohne Abzug bei Fehlen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2025_3_S534",
+    "prev_items": 16,
+    "addressed_indices": [
+      12,
+      13
+    ],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      14,
+      15
+    ],
+    "active_items": 14,
+    "fallback_applied": false,
+    "summary": "Beide Versuche bleiben völlig unbrauchbar mit Paragraphenverwechslung und ohne Subsumtion; kein Essential-Punkt ist erfasst, nur zwei Pitfalls werden durch bloßes Weglassen nicht begangen.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "§ 123 Abs. 1 StGB: Umzäunter Garten mit verschlossenem Tor als befriedetes Besitztum einordnen und Eindringen gegen den (konkludenten) Willen des N durch Übersteigen prüfen, Vorsatz (§ 15 StGB) bejahen."
+      },
+      {
+        "category": "Important",
+        "text": "§ 123 Abs. 2 StGB: Erforderlichen Strafantrag als Strafverfolgungsvoraussetzung feststellen (laut Sachverhalt gestellt)."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 305 Abs. 1 StGB: Gemauerte Hütte (8x8 m, 2,5 m hoch, Dach + Wände, fest mit Boden verbunden, betretbar) als fremdes Gebäude – hilfsweise sonstiges fremdes Bauwerk – des N (§ 94 Abs. 1 S. 1 BGB) einordnen."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 305 Abs. 1 StGB: Vollständiges Zerstören durch Axthieb auf Stützpfeiler mit vollständigem Einsturz (Kausalität + objektive Zurechnung) und Vorsatz prüfen."
+      },
+      {
+        "category": "Important",
+        "text": "Konkurrenzen Tatkomplex 1: Verhältnis § 123 Abs. 1 zu § 305 Abs. 1 als Tatmehrheit (§ 53 StGB) bestimmen (keine Handlungseinheit trotz Zweck-Mittel-Relation); Gegenansicht bei sauberer Begründung als vertretbar werten; Spezialität § 305 vor § 303 Abs. 1 beachten."
+      },
+      {
+        "category": "Essential",
+        "text": "§§ 212 Abs. 1, 211 StGB: Totschlag (Tod N durch kausalen, objektiv zurechenbaren Axthieb, Vorsatz) als Grunddelikt prüfen."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 211 Abs. 2 Gr. 2 Var. 1 StGB Heimtücke: Arglosigkeit (kein Angriff erwartet, Gespräch beendet, im Weggehen mit Rücken zu F) und darauf beruhende Wehrlosigkeit sowie bewusstes Ausnutzen (Abwarten des Umdrehens) trotz Spontaneität prüfen; restriktive Auslegung (feindliche Willensrichtung / tückisch-verschlagenes Vorgehen) diskutieren und begründet entscheiden – Bejahung wie Verneinung bei Vertrauensbruch-Erfordernis vertretbar."
+      },
+      {
+        "category": "Essential",
+        "text": "§ 211 Abs. 2 Gr. 3 Var. 2 StGB Verdeckungsabsicht: Handeln zur Verdeckung der Vortat (§ 305 StGB) prüfen; Streit ob Vermeidung nur strafrechtlicher oder auch außerstrafrechtlicher Folgen (Presse/Ruf) genügt, begründet entscheiden – Bejahung wie Verneinung vertretbar, bei Verneinung Ersatzprüfung niedrige Beweggründe erwarten."
+      },
+      {
+        "category": "Important",
+        "text": "§ 223 Abs. 1 StGB zulasten L: Körperliche Misshandlung/Gesundheitsschädigung der F (Blutergüsse Schulter/Hüfte, Schmerzen durch Fixierung/Knien, Kausalität, Zurechnung) und Eventualvorsatz feststellen."
+      },
+      {
+        "category": "Essential",
+        "text": "Rechtfertigung L nach § 127 Abs. 1 S. 1 StPO (statt § 32 StGB nach beendetem Tötungsangriff): Festnahmelage – F auf frischer Tat betroffen/verfolgt (Mord beobachtet, gestellt am Porsche) + Festnahmegrund Fluchtverdacht – sowie verhältnismäßige Festnahmehandlung (geeignet, erforderlich mangels milderen Mittels bei schmächtigem L vs. kräftigerer F, angemessen bei Mordverdacht) und subjektives Rechtfertigungselement (Kenntnis + Zuführungswille) prüfen."
+      },
+      {
+        "category": "Essential",
+        "text": "§§ 223 Abs. 1, 224 Abs. 1 Nr. 2 Var. 2 StGB zulasten F: Tritt mit Stollenschuh in Weichteile als körperliche Misshandlung/Gesundheitsschädigung (schmerzhafte Schwellung) und Stollenschuh als gefährliches Werkzeug (Schuh als Werkzeug, nach Beschaffenheit/verwendeter Art geeignet für erhebliche Verletzungen) mit Vorsatz prüfen."
+      },
+      {
+        "category": "Essential",
+        "text": "Keine Notwehr (§ 32 StGB) der F gegen L: Gegenwärtigen Angriff (schmerzhaftes Knien/Fixieren) bejahen, aber Rechtswidrigkeit verneinen, weil L durch § 127 Abs. 1 S. 1 StPO gerechtfertigt handelt – gegen gerechtfertigtes Handeln keine Notwehr."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht Delikte des 18. Abschnitts (§§ 242 ff. StGB) prüfen oder die Verdeckungsabsicht allein wegen fehlender Anzeigefurcht (Abneigung N gegen Polizei) ohne Auseinandersetzung mit außerstrafrechtlichen Verdeckungszielen verneinen."
+      },
+      {
+        "category": "Optional",
+        "text": "Gesamtergebnis: Strafbarkeit F nach §§ 123 Abs. 1, 305 Abs. 1, 211, 224 Abs. 1 Nr. 2 Var. 2 StGB jeweils in Tatmehrheit (§ 53 StGB), Zurücktreten von § 212 Abs. 1 und § 223 Abs. 1; Straflosigkeit L feststellen."
+      }
+    ]
+  },
+  {
+    "row_id": "ZJS_2011_2_S157",
+    "prev_items": 16,
+    "addressed_indices": [
+      14
+    ],
+    "remaining_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      15
+    ],
+    "active_items": 15,
+    "fallback_applied": false,
+    "summary": "Policy zeigt keinerlei strafrechtliche Dogmatik zu §§22,25 Abs.2,24,30,31, argumentiert mit Mens rea/actus reus bzw. BGB-Vertragsrecht und bejaht pauschal Strafbarkeit.",
+    "updated_checklist": [
+      {
+        "category": "Essential",
+        "text": "Prüft Strafbarkeit nach §§ 212 Abs.1, 25 Abs.2, 22, 23 Abs.1 StGB (Versuch, Mittäterschaft) und stellt Strafbarkeit des Versuchs nach §§ 212 Abs.1 a.E., 12 Abs.1, 23 Abs.1 StGB sowie fehlenden Todeserfolg fest."
+      },
+      {
+        "category": "Essential",
+        "text": "Bejaht Tatentschluss zur Tötung des O (Vorsatz bzgl. Tod durch gemeinsames Erwürgen, Kausalität und Zurechnung) und begründet Mittäterschaft nach § 25 Abs.2 StGB über gemeinsamen Tatplan vom 8.5. mit wechselseitiger Zurechnung/funktionaler Tatherrschaft bzw. animus auctoris."
+      },
+      {
+        "category": "Important",
+        "text": "Prüft unmittelbares Ansetzen nach § 22 StGB für das Auf-der-Lauer-Liegen (Herannahen des O) anhand objektiver Kriterien (räumlich-zeitliche Nähe, wesentliche Zwischenschritte, Opfergefährdung/Attacke beim Auflauern) und subjektiver Schwelle zum 'Jetzt geht es los' und gelangt zu vertretbar begründetem Ergebnis (Musterlösung: verneint)."
+      },
+      {
+        "category": "Essential",
+        "text": "Prüft unmittelbares Ansetzen durch Herausspringen/Zuspringen von B und C auf O und K gesondert für B/C einerseits und A andererseits und gelangt zu vertretbar begründetem Ergebnis (Musterlösung: B und C ja, A nein)."
+      },
+      {
+        "category": "Important",
+        "text": "Erörtert für A Einzellösung vs. Gesamtlösung (§ 25 Abs.2 StGB) und Auswirkung seiner Distanzierung/Aussteigens (kein gemeinsamer Tatplan mehr, kein fortwirkender maßgeblicher Tatbeitrag, nur Planung/Mitkommen zum Tatort) auf Zurechnung des Ansetzens von B und C (Musterlösung: keine Zurechnung)."
+      },
+      {
+        "category": "Important",
+        "text": "Bejaht für B und C Rechtswidrigkeit und Schuld (keine Rechtfertigung/Entschuldigung ersichtlich)."
+      },
+      {
+        "category": "Essential",
+        "text": "Prüft Rücktritt von B und C nach § 24 Abs.2 S.1 StGB und verneint Fehlschlag des Versuchs (subjektiv noch für durchführbar gehalten trotz K, Überwindung des K und Erwürgen des O noch möglich)."
+      },
+      {
+        "category": "Important",
+        "text": "Bejaht hinreichendes Rücktrittsverhalten nach § 24 Abs.2 S.1 StGB durch Aufgeben/Abstandnahme beim noch unbeendeten Versuch (O noch ungefährdet, nicht alles Erforderliche getan)."
+      },
+      {
+        "category": "Essential",
+        "text": "Erörtert Freiwilligkeit des Rücktritts von B und C (unerwartetes Erscheinen des K nur Planänderung, Gegenwehr des K als neues Hindernis, Erschwernis/Entdeckungsrisiko vs. körperliche Überlegenheit und Abwägungsspielraum, Maßstab Verbrechervernunft, keine moralische Gesinnungsabkehr erforderlich) und gelangt zu vertretbar begründetem Ergebnis (Musterlösung: freiwillig, Straflosigkeit für B und C)."
+      },
+      {
+        "category": "Essential",
+        "text": "Prüft Strafbarkeit des A nach § 30 Abs.2 Var.3 i.V.m. § 212 Abs.1 StGB (Verabredung eines Verbrechens: Einigung auf mittäterschaftliches Erwürgen des O am 25.5., Vorsatz, Rechtswidrigkeit, Schuld)."
+      },
+      {
+        "category": "Important",
+        "text": "Verneint Rücktritt des A nach § 31 Abs.1 Nr.3 StGB mangels Verhinderns der Tat (erfolgloses Zureden und Nicht-Hervorspringen nicht kausal für Ausbleiben der Vollendung, Versuch aus seiner Sicht nicht fehlgeschlagen)."
+      },
+      {
+        "category": "Essential",
+        "text": "Bejaht Rücktritt des A nach § 31 Abs.2 Alt.1 StGB: Versuch nicht fehlgeschlagen, Unterbleiben ohne Zutun des A, ernsthaftes Bemühen um Verhinderung (Überreden, Aussteigen, keine weitere mögliche Maßnahme nach Losspringen von B/C) und Freiwilligkeit (autonomes Motiv: keinen außer O verletzen wollen, nicht Furcht vor Erschwernis) – vertretbar begründet."
+      },
+      {
+        "category": "Important",
+        "text": "Löst Konkurrenz/Vorfrage zu § 30 Abs.2 Var.3 für B und C: Entfallen infolge Rücktritts vom Versuch nach § 24 Abs.2 bzw. Subsidiarität der Verabredung hinter versuchter Mittäterschaft."
+      },
+      {
+        "category": "Optional",
+        "text": "Hält Gesamtergebnis fest: Straflosigkeit von A, B und C im Hinblick auf § 212 StGB (Versuch und Verabredung)."
+      },
+      {
+        "category": "Pitfall",
+        "text": "Die Lösung darf nicht das bloße Auflauern/Verabredung ohne Differenzierung als unmittelbares Ansetzen nach § 22 StGB oder den Rücktritt ohne Prüfung von Fehlschlag, Rücktrittshandlung und Freiwilligkeit bejahen/verneinen."
+      }
+    ]
+  }
+]

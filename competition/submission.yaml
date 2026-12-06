@@ -28,13 +28,13 @@ track: "ft-hf"
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks: ["modal", "openrouter"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Rubric-Adaptive Hybrid On/Off-Policy GRPO in Halo"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Added halo/rewards/rubric_adaptive.py and scripts/training/grpo/hybrid_rubric.py on top of Halo's OfflineGRPOTrainer to compare Standard on-policy GRPO, Pure Off-Policy GRPO, and Rubric-Adaptive Hybrid GRPO (reusing initial rollouts re-scored against judge-pruned rubrics updated from k=2 probe rollouts per epoch) on German ZJS legal exams with Qwen/Qwen3-1.7B."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,11 @@ base_commit: "f954f04cc568610049f7ce008da531ad5d620661"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
-  gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  command: "python scripts/training/grpo/hybrid_rubric.py --mode hybrid --model Qwen/Qwen3-1.7B --tasks-jsonl /mnt/halo/data/zjs_train_tasks.jsonl --output-dir /tmp/halo_hybrid_out --epochs 4 --num-rollouts 8 --probe-rollouts 2 --learning-rate 5e-5 --kl-beta 0.02 --report-to none"
+  config: "examples/grpo/offline/qwen3/offline-grpo-qwen3-1.7b-zjs-hybrid.yaml"
+  gpus: 1
+  hardware: "H100"
+  minutes: 177
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,19 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  metric: "held-out ZJS task-specific rubric combined reward (70% checklist + 30% holistic)"
+  unit: "score (0-1)"
+  baseline: 0.0085
+  value: 0.0088
+  repeats: 2
+  seed: 42
+  conditions: "Qwen/Qwen3-1.7B (Halo SFT warm-start on 238 disjoint ZJS cases) + 4-epoch Halo OfflineGRPOTrainer (LoRA r=32, lr=5e-5, kl_beta=0.02) on 24 balanced ZJS cases (n=8, probe k=2); evaluated on 30 disjoint lockbox ZJS cases x 2 samples (N=60) with task-specific Muse checklists via meta/muse-spark-1.3-contributor on 1x Modal H100."
+  points:
+    - {label: "Base SFT pi_0 (0 rollouts)", baseline: 0.0085, value: 0.0085}
+    - {label: "Standard GRPO ep3 (768 rollouts)", baseline: 0.0085, value: 0.0112}
+    - {label: "Off-Policy GRPO ep3 (192 rollouts)", baseline: 0.0085, value: 0.0107}
+    - {label: "Hybrid Rubric GRPO ep2 peak (288 rollouts)", baseline: 0.0085, value: 0.0111}
+    - {label: "Hybrid Rubric GRPO ep3 (336 rollouts)", baseline: 0.0085, value: 0.0088}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -120,8 +121,8 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  used: "Modal (1x H100 running public.ecr.aws/whitecircle/halo:hopper-1.3.0 for Halo SFT warm-start, 3-arm GRPO training, and held-out generation) and OpenRouter (meta/muse-spark-1.3-contributor for checklist grading and dynamic rubric pruning)."
+  url: ""
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -155,13 +156,19 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
+artifacts:
+  - "artifacts/hybrid_grpo_qwen3_1.7b_zjs/campaign_report.json"
+  - "artifacts/hybrid_grpo_qwen3_1.7b_zjs/data_manifest.json"
+  - "artifacts/hybrid_grpo_qwen3_1.7b_zjs/hybrid_ep1_rubric_updates.json"
+  - "artifacts/hybrid_grpo_qwen3_1.7b_zjs/hybrid_ep2_rubric_updates.json"
+  - "artifacts/hybrid_grpo_qwen3_1.7b_zjs/hybrid_ep3_rubric_updates.json"
 agents:
   - {name: "Codex", model: "gpt-6.2-sol"}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+  - {name: "Antigravity", model: "Gemini 4 Neon"}
+notes: "Iterative 3-arm comparison (Standard vs Off-Policy vs Hybrid Rubric-Adaptive GRPO) on Qwen/Qwen3-1.7B. Rubric pruning logs show Qwen3-1.7B sits near the closed-book German law floor (0.003-0.007 strict checklist), so only 14 Pitfall items were pruned across 3 epochs; next step is blocking Pitfall pruning and testing a higher-baseline model/task regime."
+limitations: "Qwen/Qwen3-1.7B is below the capacity threshold for closed-book German 1st Staatsexamen law (strict checklist ~0.003, holistic 1.9-3.2/100), so substantive Essential/Important items were rarely mastered and only accidental Pitfall avoidances were pruned; re-scoring old rollouts on nearly unchanged rubrics added judge variance without substantial pruning."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
 extra:
-  model: "Qwen/Qwen3-4B"
+  model: "Qwen/Qwen3-1.7B"
