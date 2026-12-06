@@ -83,14 +83,15 @@ Training eines Sprachmodells. Du erhältst den Sachverhalt, die aktuelle Checkli
 neue Lösungsversuche der aktuellen Modell-Policy.
 
 Aufgabe:
-Prüfe für jeden Punkt der aktuellen Checkliste, ob die neue Policy diesen Punkt bereits zuverlässig
-und inhaltlich sauber beherrscht (d.h. in den neuen Lösungsversuchen korrekt leistet — bzw. bei einem
-"Pitfall"-Punkt den Fehler sicher vermeidet).
+Prüfe für jeden inhaltlichen Punkt ("Essential", "Important", "Optional") der aktuellen Checkliste,
+ob die neue Policy diesen Punkt bereits zuverlässig und inhaltlich sauber beherrscht.
 
 Regeln:
-- Markiere einen Punkt als "addressed": true, wenn die neuen Lösungsversuche den Kern dieses
-  Prüfpunkts bereits im Wesentlichen korrekt erfassen und auf den Sachverhalt anwenden (bzw. bei
-  einem "Pitfall"-Punkt den beschriebenen Fehler vermeiden).
+- Markiere einen "Essential"-, "Important"- oder "Optional"-Punkt als "addressed": true, wenn die
+  neuen Lösungsversuche den Kern dieses Prüfpunkts bereits im Wesentlichen korrekt erfassen und auf
+  den Sachverhalt anwenden.
+- Markiere einen "Pitfall"-Punkt IMMER als "addressed": false (Fehlervermeidung bleibt dauerhaft
+  als Leitplanke aktiv).
 - Markiere einen Punkt als "addressed": false, wenn er noch fehlt, inhaltlich falsch ist oder
   zentrale Bestandteile ungelöst bleiben.
 - Ziel ist eine aktualisierte Checkliste, die sich auf die NOCH UNGELÖSTEN Fehler und Lücken fokussiert.
@@ -379,12 +380,20 @@ def combine_rubric_reward(
     holistic_score: float | None,
     *,
     holistic_weight: float = 0.3,
+    word_count: int | None = None,
+    word_penalty_start: int = 1400,
+    word_penalty_zero: int = 2400,
 ) -> float:
-    """Blend weighted checklist reward with normalized holistic score (70/30 by default)."""
+    """Blend weighted checklist reward with normalized holistic score and optional over-length decay."""
     if holistic_score is None or holistic_weight <= 0.0:
-        return max(0.0, min(1.0, float(checklist_reward)))
-    holistic_norm = max(0.0, min(1.0, float(holistic_score) / 100.0))
-    return max(0.0, min(1.0, (1.0 - holistic_weight) * float(checklist_reward) + holistic_weight * holistic_norm))
+        base = max(0.0, min(1.0, float(checklist_reward)))
+    else:
+        holistic_norm = max(0.0, min(1.0, float(holistic_score) / 100.0))
+        base = max(0.0, min(1.0, (1.0 - holistic_weight) * float(checklist_reward) + holistic_weight * holistic_norm))
+    if word_count is not None and word_penalty_zero > word_penalty_start and word_count > word_penalty_start:
+        scale = max(0.0, 1.0 - (word_count - word_penalty_start) / (word_penalty_zero - word_penalty_start))
+        return base * scale
+    return base
 
 
 def _parse_bool(value: Any) -> bool:
@@ -434,9 +443,16 @@ def prune_rubric(
     summary: str,
     *,
     min_active_items: int = 2,
+    never_prune_pitfalls: bool = True,
 ) -> RubricUpdateResult:
-    """Drop items marked addressed while keeping at least ``min_active_items`` non-pitfall items so rewards stay informative."""
-    addressed_indices = sorted(idx for idx, done in addressed_map.items() if done and 0 <= idx < len(checklist))
+    """Drop substantive items marked addressed while preserving Pitfall constraints and at least ``min_active_items``."""
+    addressed_indices = sorted(
+        idx
+        for idx, done in addressed_map.items()
+        if done
+        and 0 <= idx < len(checklist)
+        and (not never_prune_pitfalls or checklist[idx].get("category", "Important") != "Pitfall")
+    )
     addressed_set = set(addressed_indices)
     remaining_indices = [idx for idx in range(len(checklist)) if idx not in addressed_set]
 
@@ -583,7 +599,7 @@ async def score_one_completion(
         if verdict is not None:
             checklist_reward, detail = score_checklist_verdicts(verdict, checklist)
             combined_reward = combine_rubric_reward(
-                checklist_reward, holistic, holistic_weight=holistic_weight
+                checklist_reward, holistic, holistic_weight=holistic_weight, word_count=word_count
             )
             detail["checklist_reward"] = float(checklist_reward)
             detail["combined_reward"] = float(combined_reward)

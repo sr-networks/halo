@@ -97,17 +97,18 @@ def test_rubric_update_parse_and_prune_with_minimum_active_guard():
     assert parsed is not None
     addressed_map, reasons, summary = parsed
     res = prune_rubric(SAMPLE_CHECKLIST, addressed_map, reasons, summary, min_active_items=2)
-    assert res.addressed_indices == [0, 3]
-    assert res.remaining_indices == [1, 2]
-    assert len(res.updated_checklist) == 2
+    # Pitfall item (index 3) is protected by never_prune_pitfalls=True even when judge marks it addressed.
+    assert res.addressed_indices == [0]
+    assert res.remaining_indices == [1, 2, 3]
+    assert len(res.updated_checklist) == 3
     assert res.fallback_applied is False
 
-    # If the judge marks every item addressed, min_active_items=2 must keep 2 highest-priority non-pitfall items.
+    # If the judge marks every item addressed, min_active_items=2 keeps 2 highest-priority non-pitfall items + Pitfall.
     all_done = {0: True, 1: True, 2: True, 3: True}
     res_guard = prune_rubric(SAMPLE_CHECKLIST, all_done, {}, "all done", min_active_items=2)
     assert res_guard.fallback_applied is True
-    assert res_guard.remaining_indices == [0, 1]
-    assert [it["category"] for it in res_guard.updated_checklist] == ["Essential", "Important"]
+    assert res_guard.remaining_indices == [0, 1, 3]
+    assert [it["category"] for it in res_guard.updated_checklist] == ["Essential", "Important", "Pitfall"]
 
 
 def test_prompts_embed_case_items_and_probes():

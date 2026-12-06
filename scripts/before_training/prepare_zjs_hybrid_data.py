@@ -88,20 +88,31 @@ def main() -> None:
         default=15,
         help="Number of disjoint held-out lockbox ZJS cases per legal domain (max 15 -> 45 total).",
     )
+    parser.add_argument(
+        "--use-high-spread",
+        action="store_true",
+        help="Select training cases from zjs_overfit32.jsonl (high within-case reward spread), excluding lockbox overlap.",
+    )
     parser.add_argument("--seed", default="halo-hybrid-grpo-v1")
     args = parser.parse_args()
 
-    train_path = args.subsumption_dir / "data" / "rft" / "zjs_rl_train_449.jsonl"
+    train_path = args.subsumption_dir / "data" / "rft" / (
+        "zjs_overfit32.jsonl" if args.use_high_spread else "zjs_rl_train_449.jsonl"
+    )
     lockbox_path = args.subsumption_dir / "data" / "rft" / "zjs_rl_lockbox_45.jsonl"
     rubrics_path = args.subsumption_dir / "evaluator" / "zjs_rubrics.jsonl"
     sft_source_path = args.subsumption_dir / "data" / "rft" / "zjs_ctxdistill_sft_8b.jsonl"
 
-    tasks = build_zjs_tasks(train_path, rubrics_path, per_domain=args.per_domain, seed=args.seed)
     heldout = build_zjs_tasks(
         lockbox_path, rubrics_path, per_domain=args.heldout_per_domain, seed=f"{args.seed}/heldout"
     )
-    train_ids = {t["row_id"] for t in tasks}
     heldout_ids = {t["row_id"] for t in heldout}
+    if args.use_high_spread:
+        all_high = build_zjs_tasks(train_path, rubrics_path, per_domain=999, seed=args.seed)
+        tasks = [t for t in all_high if t["row_id"] not in heldout_ids][: args.per_domain * 3]
+    else:
+        tasks = build_zjs_tasks(train_path, rubrics_path, per_domain=args.per_domain, seed=args.seed)
+    train_ids = {t["row_id"] for t in tasks}
     overlap = train_ids & heldout_ids
     if overlap:
         raise ValueError(f"Training and held-out sets overlap on {len(overlap)} row(s): {sorted(overlap)[:5]}")

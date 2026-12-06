@@ -414,6 +414,9 @@ def run_experiment(args: argparse.Namespace) -> None:
             shutil.copytree(shared_dir, epoch0_dir)
         initial_rollouts = json.loads((epoch0_dir / "rollouts.json").read_text(encoding="utf-8"))
         epoch0_summary = json.loads((epoch0_dir / "epoch_summary.json").read_text(encoding="utf-8"))
+        current_rewards: list[list[float]] = [
+            [float(r) for r in row["rewards"]] for row in load_jsonl(epoch0_dir / "train_dataset.jsonl")
+        ]
     else:
         epoch0_dir.mkdir(parents=True, exist_ok=True)
         initial_rollouts = generate_rollouts(
@@ -447,6 +450,7 @@ def run_experiment(args: argparse.Namespace) -> None:
         ]
         ds_path0 = epoch0_dir / "train_dataset.jsonl"
         write_jsonl(ds_path0, ds_rows0)
+        current_rewards = rewards0
 
         train_metrics0 = _run_train_subprocess(
             args, epoch=0, prev_adapter=None, dataset_path=ds_path0, epoch_dir=epoch0_dir
@@ -483,6 +487,10 @@ def run_experiment(args: argparse.Namespace) -> None:
             if args.mode == "hybrid" and (epoch_dir / "rubric_updates.json").exists():
                 recs = json.loads((epoch_dir / "rubric_updates.json").read_text(encoding="utf-8"))
                 active_rubrics = [rec["updated_checklist"] for rec in recs]
+            if (epoch_dir / "train_dataset.jsonl").exists():
+                current_rewards = [
+                    [float(r) for r in row["rewards"]] for row in load_jsonl(epoch_dir / "train_dataset.jsonl")
+                ]
             prev_adapter = epoch_dir / "adapter"
             history.append(ep_summary)
             continue
@@ -593,16 +601,30 @@ def run_experiment(args: argparse.Namespace) -> None:
                 json.dumps(rubric_records, indent=2, ensure_ascii=False), encoding="utf-8"
             )
 
-            # 3. Re-score the OLD initial rollouts against the UPDATED rubric so signal focuses on uncorrected errors.
-            rewards, details = _score_rollout_groups(
-                tasks,
-                initial_rollouts,
-                active_rubrics,
-                judge_model=args.judge_model,
-                judge_url=args.judge_url,
-                judge_concurrency=args.judge_concurrency,
-                reasoning_effort=args.judge_reasoning_effort,
-            )
+            # 3. Re-score the OLD initial rollouts ONLY on tasks whose rubric actually updated;
+            #    unchanged rubrics reuse cached rewards to avoid wasted judge calls and spurious noise.
+            changed_indices = [idx for idx, count in enumerate(addressed_counts) if count > 0]
+            rewards = [list(r) for r in current_rewards]
+            details: list[list[dict[str, Any]]] = [[] for _ in tasks]
+            flat_details: list[dict[str, Any]] = []
+            if changed_indices:
+                changed_tasks = [tasks[idx] for idx in changed_indices]
+                changed_rollouts = [initial_rollouts[idx] for idx in changed_indices]
+                changed_rubrics = [active_rubrics[idx] for idx in changed_indices]
+                new_rewards, new_details = _score_rollout_groups(
+                    changed_tasks,
+                    changed_rollouts,
+                    changed_rubrics,
+                    judge_model=args.judge_model,
+                    judge_url=args.judge_url,
+                    judge_concurrency=args.judge_concurrency,
+                    reasoning_effort=args.judge_reasoning_effort,
+                )
+                for idx, rews, dets in zip(changed_indices, new_rewards, new_details, strict=True):
+                    rewards[idx] = rews
+                    details[idx] = dets
+                    flat_details.extend(dets)
+            current_rewards = rewards
             (epoch_dir / "judge_details.json").write_text(json.dumps(details, ensure_ascii=False), encoding="utf-8")
 
             ds_rows = [
@@ -613,12 +635,12 @@ def run_experiment(args: argparse.Namespace) -> None:
             write_jsonl(ds_path, ds_rows)
 
             flat_rewards = [r for grp in rewards for r in grp]
-            flat_details = [d for grp in details for d in grp]
             new_rollouts_count = sum(len(p) for p in probes)
-            judge_calls = len(update_infos) + len(flat_rewards)
+            judge_calls = len(update_infos) + len(flat_details)
             judge_cost = _usage_cost(update_infos) + _usage_cost(flat_details)
             mean_rubric_len = statistics.mean(len(r) for r in active_rubrics)
             extra_summary = {
+                "tasks_rubric_updated": len(changed_indices),
                 "mean_items_pruned_this_epoch": statistics.mean(addressed_counts) if addressed_counts else 0.0,
                 "total_items_pruned_this_epoch": sum(addressed_counts),
             }
