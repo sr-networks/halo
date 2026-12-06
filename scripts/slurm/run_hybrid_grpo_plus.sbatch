@@ -43,6 +43,8 @@ EVAL_TASKS="${EVAL_TASKS:-30}"
 EVAL_SAMPLES="${EVAL_SAMPLES:-2}"
 SEED="${SEED:-42}"
 RUN_ARMS="${RUN_ARMS:-standard:off_policy:hybrid}"
+REPORT_TO="${REPORT_TO:-wandb}"
+export WANDB_PROJECT="${WANDB_PROJECT:-halo-hybrid-grpo}"
 
 CAMPAIGN_DIR="$BASE/runs/$CAMPAIGN_ID"
 SHARED_EP0="$CAMPAIGN_DIR/shared_epoch0"
@@ -92,6 +94,7 @@ run_arm() {
     --min-group-spread "$MIN_SPREAD" \
     --judge-concurrency 12 \
     --seed "$SEED" \
+    --report-to "$REPORT_TO" \
     --run-name "${CAMPAIGN_ID}-${arm_name}" \
     "${extra_flags[@]}"
 }
