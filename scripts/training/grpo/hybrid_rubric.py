@@ -356,7 +356,7 @@ def _score_rollout_groups(
     judge_url: str,
     judge_concurrency: int,
     reasoning_effort: str,
-    holistic_weight: float = 0.3,
+    holistic_weight: float = 0.0,
 ) -> tuple[list[list[float]], list[list[dict[str, Any]]]]:
     flat_items: list[tuple[str, list[dict[str, Any]], str]] = []
     spans: list[tuple[int, int]] = []
@@ -610,15 +610,21 @@ def run_experiment(args: argparse.Namespace) -> None:
             )
 
             # 3. Re-score the OLD initial rollouts ONLY on tasks whose rubric actually updated;
-            #    unchanged rubrics reuse cached rewards to avoid wasted judge calls and spurious noise.
+            #    tasks whose rubric became empty (all items + pitfalls solved) get zero rewards and are dropped
+            #    as degenerate groups; unchanged rubrics reuse cached rewards.
             changed_indices = [idx for idx, count in enumerate(addressed_counts) if count > 0]
+            non_empty_changed = [idx for idx in changed_indices if active_rubrics[idx]]
+            emptied_indices = [idx for idx in changed_indices if not active_rubrics[idx]]
             rewards = [list(r) for r in current_rewards]
             details: list[list[dict[str, Any]]] = [[] for _ in tasks]
             flat_details: list[dict[str, Any]] = []
-            if changed_indices:
-                changed_tasks = [tasks[idx] for idx in changed_indices]
-                changed_rollouts = [initial_rollouts[idx] for idx in changed_indices]
-                changed_rubrics = [active_rubrics[idx] for idx in changed_indices]
+            for idx in emptied_indices:
+                rewards[idx] = [0.0 for _ in initial_rollouts[idx]]
+                details[idx] = [{"empty_rubric": True, "valid": True} for _ in initial_rollouts[idx]]
+            if non_empty_changed:
+                changed_tasks = [tasks[idx] for idx in non_empty_changed]
+                changed_rollouts = [initial_rollouts[idx] for idx in non_empty_changed]
+                changed_rubrics = [active_rubrics[idx] for idx in non_empty_changed]
                 new_rewards, new_details = _score_rollout_groups(
                     changed_tasks,
                     changed_rollouts,
@@ -629,7 +635,7 @@ def run_experiment(args: argparse.Namespace) -> None:
                     reasoning_effort=args.judge_reasoning_effort,
                     holistic_weight=args.holistic_weight,
                 )
-                for idx, rews, dets in zip(changed_indices, new_rewards, new_details, strict=True):
+                for idx, rews, dets in zip(non_empty_changed, new_rewards, new_details, strict=True):
                     rewards[idx] = rews
                     details[idx] = dets
                     flat_details.extend(dets)
@@ -707,7 +713,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--epochs", type=int, default=4)
     parser.add_argument("--num-rollouts", type=int, default=8)
     parser.add_argument("--probe-rollouts", type=int, default=2)
-    parser.add_argument("--min-active-rubric-items", type=int, default=2)
+    parser.add_argument("--min-active-rubric-items", type=int, default=0)
     parser.add_argument("--max-new-tokens", type=int, default=1536)
     parser.add_argument("--temperature", type=float, default=0.8)
     parser.add_argument("--top-p", type=float, default=0.95)
@@ -716,7 +722,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--judge-url", default=DEFAULT_OPENROUTER_URL)
     parser.add_argument("--judge-concurrency", type=int, default=8)
     parser.add_argument("--judge-reasoning-effort", default="low")
-    parser.add_argument("--holistic-weight", type=float, default=0.3)
+    parser.add_argument("--holistic-weight", type=float, default=0.0)
     parser.add_argument("--learning-rate", type=float, default=2.0e-5)
     parser.add_argument("--kl-beta", type=float, default=0.04)
     parser.add_argument("--lora-r", type=int, default=32)

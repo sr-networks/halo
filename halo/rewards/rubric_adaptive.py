@@ -61,9 +61,6 @@ Grundsätze:
   eigenen Lösung, Ankündigungen ohne Ausführung ("im Folgenden wird geprüft ..." ohne Prüfung),
   bloßes Aufzählen von Normen oder Prüfpunkten ohne Subsumtion am Sachverhalt, sowie Textteile in
   anderer Sprache als Deutsch oder unverständliche Passagen.
-- Bewerte am Ende die Lösung als Ganzes mit einer Punktzahl von 0 bis 100: Wie nahe kommt sie einer
-  sehr guten Bearbeitung dieses Falls, gemessen an der Checkliste und der Qualität von Subsumtion und
-  Begründung? 50 entspricht einer gerade noch bestandenen Klausur.
 
 SACHVERHALT / AUFGABE:
 {{{ANGABE_TEXT}}}
@@ -75,26 +72,30 @@ STUDIERENDENLÖSUNG:
 {{{LOESUNG_TEXT}}}
 
 Gib ausschließlich JSON aus, ohne Text davor oder danach, im Format:
-{"items": [{"nr": 1, "erfuellt": "ja" | "teilweise" | "nein", "begruendung": "ein Satz"}, ...],
- "gesamtwuerdigung": "3-5 Sätze", "score": <0-100>}"""
+{"items": [{"nr": 1, "erfuellt": "ja" | "teilweise" | "nein", "begruendung": "ein Satz"}, ...]}"""
 
 RUBRIC_UPDATE_PROMPT = """Du bist ein erfahrener Prüfer für deutsche juristische Klausuren und begleitest das iterative
 Training eines Sprachmodells. Du erhältst den Sachverhalt, die aktuelle Checkliste und {{{N_PROBES}}}
 neue Lösungsversuche der aktuellen Modell-Policy.
 
 Aufgabe:
-Prüfe für jeden inhaltlichen Punkt ("Essential", "Important", "Optional") der aktuellen Checkliste,
-ob die neue Policy diesen Punkt bereits zuverlässig und inhaltlich sauber beherrscht.
+Prüfe für JEDEN Punkt der aktuellen Checkliste ("Essential", "Important", "Optional" und "Pitfall"),
+ob die neue Policy diesen Punkt bereits gelöst hat und er daher vollständig aus der aktualisierten
+Checkliste entfernt werden kann.
 
 Regeln:
 - Markiere einen "Essential"-, "Important"- oder "Optional"-Punkt als "addressed": true, wenn die
-  neuen Lösungsversuche den Kern dieses Prüfpunkts bereits im Wesentlichen korrekt erfassen und auf
-  den Sachverhalt anwenden.
-- Markiere einen "Pitfall"-Punkt IMMER als "addressed": false (Fehlervermeidung bleibt dauerhaft
-  als Leitplanke aktiv).
-- Markiere einen Punkt als "addressed": false, wenn er noch fehlt, inhaltlich falsch ist oder
-  zentrale Bestandteile ungelöst bleiben.
-- Ziel ist eine aktualisierte Checkliste, die sich auf die NOCH UNGELÖSTEN Fehler und Lücken fokussiert.
+  neuen Lösungsversuche diesen Prüfpunkt bereits inhaltlich korrekt und sauber auf den Sachverhalt
+  angewendet lösen. Gelöste Punkte verschwinden vollständig aus der aktualisierten Checkliste.
+- Markiere einen "Pitfall"-Punkt als "addressed": true, wenn die neuen Lösungsversuche diesen Fehler
+  bereits zuverlässig vermeiden (der Pitfall ist gelöst). Gelöste Pitfalls verschwinden ebenfalls
+  vollständig aus der aktualisierten Checkliste (einschließlich ihres Punktabzugs).
+- Markiere einen "Pitfall"-Punkt als "addressed": false, wenn die neuen Lösungsversuche diesen Fehler
+  weiterhin begehen.
+- Markiere einen "Essential"-, "Important"- oder "Optional"-Punkt als "addressed": false, wenn er noch
+  fehlt, inhaltlich falsch ist oder zentrale Bestandteile ungelöst bleiben.
+- Ziel ist eine aktualisierte Checkliste, die ausschließlich die NOCH UNGELÖSTEN Punkte und noch
+  auftretenden Pitfalls enthält.
 
 SACHVERHALT / AUFGABE:
 {{{ANGABE_TEXT}}}
@@ -377,14 +378,14 @@ def score_checklist_verdicts(
 
 def combine_rubric_reward(
     checklist_reward: float,
-    holistic_score: float | None,
+    holistic_score: float | None = None,
     *,
-    holistic_weight: float = 0.3,
+    holistic_weight: float = 0.0,
     word_count: int | None = None,
     word_penalty_start: int = 1400,
     word_penalty_zero: int = 2400,
 ) -> float:
-    """Blend weighted checklist reward with normalized holistic score and optional over-length decay."""
+    """Apply optional over-length decay to checklist reward (pure checklist when ``holistic_weight == 0.0``)."""
     if holistic_score is None or holistic_weight <= 0.0:
         base = max(0.0, min(1.0, float(checklist_reward)))
     else:
@@ -442,10 +443,10 @@ def prune_rubric(
     reasons: dict[int, str],
     summary: str,
     *,
-    min_active_items: int = 2,
-    never_prune_pitfalls: bool = True,
+    min_active_items: int = 0,
+    never_prune_pitfalls: bool = False,
 ) -> RubricUpdateResult:
-    """Drop substantive items marked addressed while preserving Pitfall constraints and at least ``min_active_items``."""
+    """Drop every item (including Pitfalls) marked addressed, keeping only unresolved items and pitfalls."""
     addressed_indices = sorted(
         idx
         for idx, done in addressed_map.items()
@@ -456,22 +457,22 @@ def prune_rubric(
     addressed_set = set(addressed_indices)
     remaining_indices = [idx for idx in range(len(checklist)) if idx not in addressed_set]
 
-    non_pitfall_remaining = [
-        idx for idx in remaining_indices if checklist[idx].get("category", "Important") != "Pitfall"
-    ]
     fallback_applied = False
-    if len(non_pitfall_remaining) < min_active_items and len(checklist) >= min_active_items:
-        # Preserve priority order (Essential -> Important -> Optional) from addressed items if too few remain.
-        priority = {"Essential": 0, "Important": 1, "Optional": 2, "Pitfall": 3}
-        candidates = sorted(
-            (idx for idx in addressed_indices if checklist[idx].get("category", "Important") != "Pitfall"),
-            key=lambda idx: (priority.get(checklist[idx].get("category", "Important"), 2), idx),
-        )
-        needed = min_active_items - len(non_pitfall_remaining)
-        restored = set(candidates[:needed])
-        remaining_indices = sorted(set(remaining_indices) | restored)
-        addressed_indices = sorted(idx for idx in addressed_indices if idx not in restored)
-        fallback_applied = True
+    if min_active_items > 0:
+        non_pitfall_remaining = [
+            idx for idx in remaining_indices if checklist[idx].get("category", "Important") != "Pitfall"
+        ]
+        if len(non_pitfall_remaining) < min_active_items and len(checklist) >= min_active_items:
+            priority = {"Essential": 0, "Important": 1, "Optional": 2, "Pitfall": 3}
+            candidates = sorted(
+                (idx for idx in addressed_indices if checklist[idx].get("category", "Important") != "Pitfall"),
+                key=lambda idx: (priority.get(checklist[idx].get("category", "Important"), 2), idx),
+            )
+            needed = min_active_items - len(non_pitfall_remaining)
+            restored = set(candidates[:needed])
+            remaining_indices = sorted(set(remaining_indices) | restored)
+            addressed_indices = sorted(idx for idx in addressed_indices if idx not in restored)
+            fallback_applied = True
 
     updated_checklist = [dict(checklist[idx]) for idx in remaining_indices]
     return RubricUpdateResult(
@@ -562,11 +563,22 @@ async def score_one_completion(
     temperature: float = 0.2,
     reasoning_effort: str | None = "low",
     min_answer_words: int = 40,
-    holistic_weight: float = 0.3,
+    holistic_weight: float = 0.0,
 ) -> tuple[float, dict[str, Any]]:
     """Score one completion against ``checklist`` with the judge LLM. Returns ``(reward, detail)``."""
     cleaned = strip_thinking(answer)
     word_count = len(cleaned.split())
+    if not checklist:
+        return 0.0, {
+            "checklist_reward": 0.0,
+            "combined_reward": 0.0,
+            "items_frac": 0.0,
+            "pitfalls_hit": 0,
+            "pitfalls": 0,
+            "empty_rubric": True,
+            "words": word_count,
+            "valid": True,
+        }
     if word_count < min_answer_words:
         return 0.0, {"error": "too_short", "words": word_count, "valid": True}
 
@@ -631,9 +643,19 @@ async def update_one_rubric(
     max_tokens: int = 8192,
     temperature: float = 0.2,
     reasoning_effort: str | None = "low",
-    min_active_items: int = 2,
+    min_active_items: int = 0,
 ) -> tuple[RubricUpdateResult, dict[str, Any]]:
-    """Ask the judge LLM which checklist items are already addressed by ``probe_answers`` and prune them."""
+    """Ask the judge LLM which checklist items (including Pitfalls) are already solved by ``probe_answers`` and remove them."""
+    if not checklist:
+        empty = RubricUpdateResult(
+            updated_checklist=[],
+            addressed_indices=[],
+            remaining_indices=[],
+            reasons={},
+            summary="Rubric already empty; all items previously solved.",
+            fallback_applied=False,
+        )
+        return empty, {"valid": True, "skipped": True}
     cap = max_tokens
     last_info: dict[str, Any] = {}
     for attempt in range(attempts):
@@ -698,7 +720,7 @@ async def score_many_completions(
     concurrency: int = 8,
     max_tokens: int = 8192,
     reasoning_effort: str | None = "low",
-    holistic_weight: float = 0.3,
+    holistic_weight: float = 0.0,
 ) -> list[tuple[float, dict[str, Any]]]:
     """Score ``(sachverhalt, checklist, answer)`` tuples concurrently via an OpenAI-compatible chat endpoint."""
     key = _resolve_api_key(api_key)
@@ -733,7 +755,7 @@ async def update_many_rubrics(
     concurrency: int = 8,
     max_tokens: int = 8192,
     reasoning_effort: str | None = "low",
-    min_active_items: int = 2,
+    min_active_items: int = 0,
 ) -> list[tuple[RubricUpdateResult, dict[str, Any]]]:
     """Update rubrics for a batch of ``(sachverhalt, checklist, probe_answers)`` tuples concurrently."""
     key = _resolve_api_key(api_key)

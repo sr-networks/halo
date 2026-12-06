@@ -141,7 +141,7 @@ def main() -> None:
     parser.add_argument("--judge-url", default=DEFAULT_OPENROUTER_URL)
     parser.add_argument("--judge-concurrency", type=int, default=8)
     parser.add_argument("--judge-reasoning-effort", default="low")
-    parser.add_argument("--holistic-weight", type=float, default=0.3)
+    parser.add_argument("--holistic-weight", type=float, default=0.0)
     args = parser.parse_args()
 
     tasks = load_jsonl(args.tasks_jsonl)

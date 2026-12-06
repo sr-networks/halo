@@ -76,12 +76,15 @@ def test_score_checklist_verdicts_weights_and_pitfall_penalty():
     assert reward_pit == pytest.approx(1.35 / 2.0 - 0.5 / 2.0)
     assert detail_pit["pitfalls_hit"] == 1
 
-    # 70/30 blend with holistic score preserves non-zero variance even when checklist_reward is 0.
-    assert combine_rubric_reward(0.0, 40.0, holistic_weight=0.3) == pytest.approx(0.12)
-    assert combine_rubric_reward(0.5, None, holistic_weight=0.3) == pytest.approx(0.5)
+    # Default combine_rubric_reward uses pure checklist reward (no holistic blend).
+    assert combine_rubric_reward(0.0, 40.0) == pytest.approx(0.0)
+    assert combine_rubric_reward(0.5, 90.0) == pytest.approx(0.5)
+    assert combine_rubric_reward(0.5, None) == pytest.approx(0.5)
+    # Over-length decay scales down cleanly between 1400 and 2400 words.
+    assert combine_rubric_reward(0.8, word_count=1900) == pytest.approx(0.4)
 
 
-def test_rubric_update_parse_and_prune_with_minimum_active_guard():
+def test_rubric_update_parse_and_prune_removes_solved_items_and_pitfalls():
     reply = json.dumps(
         {
             "items": [
@@ -90,22 +93,35 @@ def test_rubric_update_parse_and_prune_with_minimum_active_guard():
                 {"nr": 3, "addressed": False, "reason": "Nicht genannt."},
                 {"nr": 4, "addressed": True, "reason": "Fehler sicher vermieden."},
             ],
-            "summary": "Grundnorm sitzt, Subsumtion bleibt offen.",
+            "summary": "Grundnorm und Pitfall gelöst, Subsumtion bleibt offen.",
         }
     )
     parsed = parse_rubric_update(reply, len(SAMPLE_CHECKLIST))
     assert parsed is not None
     addressed_map, reasons, summary = parsed
-    res = prune_rubric(SAMPLE_CHECKLIST, addressed_map, reasons, summary, min_active_items=2)
-    # Pitfall item (index 3) is protected by never_prune_pitfalls=True even when judge marks it addressed.
-    assert res.addressed_indices == [0]
-    assert res.remaining_indices == [1, 2, 3]
-    assert len(res.updated_checklist) == 3
+    res = prune_rubric(SAMPLE_CHECKLIST, addressed_map, reasons, summary)
+    # Both solved substantive item (index 0) and solved Pitfall (index 3) disappear completely.
+    assert res.addressed_indices == [0, 3]
+    assert res.remaining_indices == [1, 2]
+    assert len(res.updated_checklist) == 2
+    assert all(it["category"] != "Pitfall" for it in res.updated_checklist)
     assert res.fallback_applied is False
 
-    # If the judge marks every item addressed, min_active_items=2 keeps 2 highest-priority non-pitfall items + Pitfall.
+    # Re-scoring on the updated checklist applies no penalty for the removed Pitfall.
+    rew_after, detail_after = score_checklist_verdicts({0: 1.0, 1: 0.0}, res.updated_checklist)
+    assert detail_after["pitfalls"] == 0
+    assert detail_after["pitfalls_hit"] == 0
+    assert rew_after == pytest.approx(0.7 / (0.7 + 0.3))
+
+    # If every item and pitfall is solved, the updated rubric becomes empty.
     all_done = {0: True, 1: True, 2: True, 3: True}
-    res_guard = prune_rubric(SAMPLE_CHECKLIST, all_done, {}, "all done", min_active_items=2)
+    res_empty = prune_rubric(SAMPLE_CHECKLIST, all_done, {}, "all done")
+    assert res_empty.updated_checklist == []
+    assert res_empty.remaining_indices == []
+    assert res_empty.fallback_applied is False
+
+    # Optional min_active_items guard still works when explicitly requested.
+    res_guard = prune_rubric(SAMPLE_CHECKLIST, all_done, {}, "all done", min_active_items=2, never_prune_pitfalls=True)
     assert res_guard.fallback_applied is True
     assert res_guard.remaining_indices == [0, 1, 3]
     assert [it["category"] for it in res_guard.updated_checklist] == ["Essential", "Important", "Pitfall"]
