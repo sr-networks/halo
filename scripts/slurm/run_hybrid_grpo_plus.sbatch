@@ -42,7 +42,7 @@ ENABLE_THINKING="${ENABLE_THINKING:-0}"
 EVAL_TASKS="${EVAL_TASKS:-30}"
 EVAL_SAMPLES="${EVAL_SAMPLES:-2}"
 SEED="${SEED:-42}"
-RUN_ARMS="${RUN_ARMS:-standard,off_policy,hybrid}"
+RUN_ARMS="${RUN_ARMS:-standard:off_policy:hybrid}"
 
 CAMPAIGN_DIR="$BASE/runs/$CAMPAIGN_ID"
 SHARED_EP0="$CAMPAIGN_DIR/shared_epoch0"
@@ -53,13 +53,12 @@ cd "$BASE/repo"
 echo "[$(date -u +%FT%TZ)] Campaign=$CAMPAIGN_ID Model=$MODEL Host=$(hostname)"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
 
-if ! "$VENV/bin/python" -c "import fla" 2>/dev/null; then
+if ! "$VENV/bin/python" -c "from fla import backends" 2>/dev/null; then
   flock "$BASE/venv_cu126.lock" bash -c "
-    if ! '$VENV/bin/python' -c 'import fla' 2>/dev/null; then
+    if ! '$VENV/bin/python' -c 'from fla import backends' 2>/dev/null; then
       export PATH=\"\$HOME/.local/bin:\$PATH\"
       export UV_CACHE_DIR='/tmp/uv_cache_${SLURM_JOB_ID}'
-      uv pip install --python '$VENV/bin/python' --no-deps 'flash-linear-attention>=0.6.0,<0.7.0'
-      uv pip install --python '$VENV/bin/python' einops
+      uv pip install --python '$VENV/bin/python' --no-deps 'fla-core>=0.6.0,<0.7.0' 'flash-linear-attention>=0.6.0,<0.7.0' einops
       rm -rf \"\$UV_CACHE_DIR\"
     fi
   "
@@ -144,10 +143,10 @@ eval_ckpt() {
 # Baseline held-out eval first (gives immediate visibility into model baseline!).
 eval_ckpt "base" "" "$EVAL_SAMPLES"
 
-IFS=',' read -ra ARMS <<< "$RUN_ARMS"
+IFS=':' read -ra ARMS <<< "$RUN_ARMS"
 for arm in "${ARMS[@]}"; do
   if [ "$arm" = "hybrid" ]; then
-    IFS=',' read -ra PROBES <<< "$PROBE_LIST"
+    IFS=':' read -ra PROBES <<< "$PROBE_LIST"
     for k in "${PROBES[@]}"; do
       if [ "${#PROBES[@]}" -eq 1 ]; then
         run_arm "hybrid" "hybrid" "$k"
