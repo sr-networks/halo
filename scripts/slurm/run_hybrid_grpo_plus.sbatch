@@ -53,17 +53,6 @@ cd "$BASE/repo"
 echo "[$(date -u +%FT%TZ)] Campaign=$CAMPAIGN_ID Model=$MODEL Host=$(hostname)"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
 
-if ! "$VENV/bin/python" -c "from fla import backends" 2>/dev/null; then
-  flock "$BASE/venv_cu126.lock" bash -c "
-    if ! '$VENV/bin/python' -c 'from fla import backends' 2>/dev/null; then
-      export PATH=\"\$HOME/.local/bin:\$PATH\"
-      export UV_CACHE_DIR='/tmp/uv_cache_${SLURM_JOB_ID}'
-      uv pip install --python '$VENV/bin/python' --no-deps 'fla-core>=0.6.0,<0.7.0' 'flash-linear-attention>=0.6.0,<0.7.0' einops
-      rm -rf \"\$UV_CACHE_DIR\"
-    fi
-  "
-fi
-
 "$VENV/bin/python" -c "import torch, halo; from halo.trainers.grpo.offline.trainer import OfflineGRPOTrainer; assert torch.cuda.is_available(); print('Halo OK on', torch.cuda.get_device_name(0))"
 "$VENV/bin/pytest" -q tests/cpu/rewards/test_rubric_adaptive.py tests/cpu/conventions/test_import_layering.py
 
