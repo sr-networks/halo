@@ -90,6 +90,7 @@ def generate_answers(
     ]
     outputs: list[tuple[dict[str, Any], int, str]] = []
     t0 = time.time()
+    n_hit_cap = 0
     with torch.inference_mode():
         for start in range(0, len(work), batch_size):
             chunk = work[start : start + batch_size]
@@ -119,16 +120,27 @@ def generate_answers(
                 logger.warning("CUDA-graph static eval decode failed (%s); falling back to eager SDPA.", exc)
                 gen_kwargs = {}
                 gen = model.generate(**encoded, **sample_kwargs)
-            decoded = tokenizer.batch_decode(gen[:, prompt_len:], skip_special_tokens=True)
+            new_tokens = gen[:, prompt_len:]
+            eos_ids = tokenizer.eos_token_id
+            eos_set = set(eos_ids) if isinstance(eos_ids, (list, tuple)) else ({eos_ids} if eos_ids is not None else set())
+            pad_id = tokenizer.pad_token_id
+            for row_toks in new_tokens:
+                non_pad = int((row_toks != pad_id).sum().item()) if pad_id is not None else int(row_toks.numel())
+                has_eos = any(int(t) in eos_set for t in row_toks.tolist())
+                if non_pad >= max_new_tokens and not has_eos:
+                    n_hit_cap += 1
+            decoded = tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
             for (task, sample_idx, _), text in zip(chunk, decoded, strict=True):
                 outputs.append((task, sample_idx, strip_thinking(text)))
 
     logger.info(
-        "Generated %d held-out answers in %.1fs (adapter=%s, cuda_graph=%s)",
+        "Generated %d held-out answers in %.1fs (adapter=%s, cuda_graph=%s, truncated=%d/%d)",
         len(outputs),
         time.time() - t0,
         adapter_path or "base",
         bool(gen_kwargs),
+        n_hit_cap,
+        len(outputs),
     )
     del model
     gc.collect()
@@ -138,7 +150,7 @@ def generate_answers(
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s", force=True)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="Qwen/Qwen3-1.7B")
     parser.add_argument("--adapter", type=Path, default=None)
@@ -147,7 +159,7 @@ def main() -> None:
     parser.add_argument("--label", default="model")
     parser.add_argument("--max-tasks", type=int, default=0)
     parser.add_argument("--samples", type=int, default=1)
-    parser.add_argument("--max-new-tokens", type=int, default=1536)
+    parser.add_argument("--max-new-tokens", type=int, default=4096)
     parser.add_argument("--temperature", type=float, default=None)
     parser.add_argument("--top-p", type=float, default=None)
     parser.add_argument("--top-k", type=int, default=20)

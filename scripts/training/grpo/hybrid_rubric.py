@@ -121,6 +121,7 @@ def generate_rollouts(
     results: list[list[str]] = [[] for _ in tasks]
 
     t0 = time.time()
+    n_hit_cap = 0
     with torch.inference_mode():
         for start in range(0, len(expanded_prompts), batch_size):
             chunk = expanded_prompts[start : start + batch_size]
@@ -146,6 +147,14 @@ def generate_rollouts(
                 gen_kwargs = {}
                 generated = model.generate(**encoded, **sample_kwargs)
             new_tokens = generated[:, prompt_len:]
+            eos_ids = tokenizer.eos_token_id
+            eos_set = set(eos_ids) if isinstance(eos_ids, (list, tuple)) else ({eos_ids} if eos_ids is not None else set())
+            pad_id = tokenizer.pad_token_id
+            for row_toks in new_tokens:
+                non_pad = int((row_toks != pad_id).sum().item()) if pad_id is not None else int(row_toks.numel())
+                has_eos = any(int(t) in eos_set for t in row_toks.tolist())
+                if non_pad >= max_new_tokens and not has_eos:
+                    n_hit_cap += 1
             decoded = tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
             for (task_idx, _), answer in zip(chunk, decoded, strict=True):
                 # Keep full completion (including any <think>...</think> block) for exact policy log-prob training;
@@ -154,13 +163,15 @@ def generate_rollouts(
 
     elapsed = time.time() - t0
     logger.info(
-        "Generated %d rollouts (%d tasks x %d) in %.1fs (adapter=%s, cuda_graph=%s)",
+        "Generated %d rollouts (%d tasks x %d) in %.1fs (adapter=%s, cuda_graph=%s, truncated=%d/%d)",
         len(expanded_prompts),
         len(tasks),
         num_samples,
         elapsed,
         adapter_path or "base",
         bool(gen_kwargs),
+        n_hit_cap,
+        len(expanded_prompts),
     )
     del model
     gc.collect()
@@ -765,7 +776,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--num-rollouts", type=int, default=8)
     parser.add_argument("--probe-rollouts", type=int, default=2)
     parser.add_argument("--min-active-rubric-items", type=int, default=0)
-    parser.add_argument("--max-new-tokens", type=int, default=1536)
+    parser.add_argument("--max-new-tokens", type=int, default=4096)
     parser.add_argument("--temperature", type=float, default=None)
     parser.add_argument("--top-p", type=float, default=None)
     parser.add_argument("--top-k", type=int, default=20)
@@ -784,7 +795,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--per-device-batch-size", type=int, default=2)
     parser.add_argument("--grad-accum-steps", type=int, default=4)
     parser.add_argument("--max-prompt-length", type=int, default=4608)
-    parser.add_argument("--max-completion-length", type=int, default=1600)
+    parser.add_argument("--max-completion-length", type=int, default=4160)
     parser.add_argument("--advantage-method", default="z_norm")
     parser.add_argument("--loss-type", default="dr_grpo")
     parser.add_argument("--policy-gradient-formulation", choices=["prob_weighted", "reinforce"], default="prob_weighted")
@@ -803,7 +814,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s", force=True)
     args = build_parser().parse_args()
     # Apply Qwen3 vendor sampling defaults when temperature/top_p are not explicitly overridden:
     # thinking mode: temp=0.6, top_p=0.95, top_k=20; non-thinking mode: temp=0.7, top_p=0.8, top_k=20.
