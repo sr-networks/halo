@@ -82,6 +82,14 @@ def run_campaign(
     enable_thinking: bool = False,
     warmstart_sft: bool = False,
     eval_all_epochs: bool = True,
+    advantage_method: str = "z_norm",
+    loss_type: str = "dapo",
+    policy_gradient_formulation: str = "prob_weighted",
+    holistic_weight: float = 0.3,
+    gen_batch_size: int = 16,
+    per_device_batch_size: int = 2,
+    grad_accum_steps: int = 4,
+    probe_only: bool = False,
 ) -> dict:
     """Execute optional Halo SFT warm-start, run the requested GRPO arms, and evaluate on held-out task-specific rubrics."""
     for subdir in ("hf", "hf/datasets", "tmp", "data", "models", "runs"):
@@ -136,7 +144,7 @@ def run_campaign(
     campaign_dir.mkdir(parents=True, exist_ok=True)
     eval_dir.mkdir(parents=True, exist_ok=True)
 
-    modes = [m.strip() for m in modes_csv.split(",") if m.strip()]
+    modes = [] if probe_only else [m.strip() for m in modes_csv.split(",") if m.strip()]
     arm_summaries: dict[str, dict] = {}
 
     for mode in modes:
@@ -165,10 +173,24 @@ def run_campaign(
             str(max_new_tokens),
             "--max-completion-length",
             str(max_new_tokens + 64),
+            "--gen-batch-size",
+            str(gen_batch_size),
+            "--per-device-batch-size",
+            str(per_device_batch_size),
+            "--grad-accum-steps",
+            str(grad_accum_steps),
             "--learning-rate",
             str(learning_rate),
             "--kl-beta",
             str(kl_beta),
+            "--advantage-method",
+            advantage_method,
+            "--loss-type",
+            loss_type,
+            "--policy-gradient-formulation",
+            policy_gradient_formulation,
+            "--holistic-weight",
+            str(holistic_weight),
             "--judge-model",
             judge_model,
             "--seed",
@@ -221,6 +243,10 @@ def run_campaign(
             str(n_samples),
             "--max-new-tokens",
             str(max_new_tokens),
+            "--batch-size",
+            str(gen_batch_size),
+            "--holistic-weight",
+            str(holistic_weight),
             "--seed",
             str(seed),
             "--judge-model",
@@ -271,6 +297,14 @@ def main(
     enable_thinking: bool = False,
     warmstart_sft: bool = False,
     eval_all_epochs: bool = True,
+    advantage_method: str = "z_norm",
+    loss_type: str = "dapo",
+    policy_gradient_formulation: str = "prob_weighted",
+    holistic_weight: float = 0.3,
+    gen_batch_size: int = 16,
+    per_device_batch_size: int = 2,
+    grad_accum_steps: int = 4,
+    probe_only: bool = False,
     out_report: str = "/tmp/halo_hybrid_campaign_report.json",
 ) -> None:
     local_data = Path(data_dir)
@@ -298,6 +332,14 @@ def main(
         enable_thinking=enable_thinking,
         warmstart_sft=warmstart_sft,
         eval_all_epochs=eval_all_epochs,
+        advantage_method=advantage_method,
+        loss_type=loss_type,
+        policy_gradient_formulation=policy_gradient_formulation,
+        holistic_weight=holistic_weight,
+        gen_batch_size=gen_batch_size,
+        per_device_batch_size=per_device_batch_size,
+        grad_accum_steps=grad_accum_steps,
+        probe_only=probe_only,
     )
     Path(out_report).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

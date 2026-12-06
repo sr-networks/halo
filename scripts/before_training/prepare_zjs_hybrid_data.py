@@ -93,36 +93,76 @@ def main() -> None:
         action="store_true",
         help="Select training cases from zjs_overfit32.jsonl (high within-case reward spread), excluding lockbox overlap.",
     )
+    parser.add_argument(
+        "--source",
+        choices=["zjs", "synth"],
+        default="zjs",
+        help="Case pool: 'zjs' (ZJS exam cases + lockbox) or 'synth' (synthetic BGH legal cases + filtered rubrics).",
+    )
+    parser.add_argument(
+        "--min-met-rate",
+        type=float,
+        default=0.15,
+        help="Minimum precomputed mean item met_rate when --source=synth (filters out floor-zero cases).",
+    )
     parser.add_argument("--seed", default="halo-hybrid-grpo-v1")
     args = parser.parse_args()
 
-    train_path = args.subsumption_dir / "data" / "rft" / (
-        "zjs_overfit32.jsonl" if args.use_high_spread else "zjs_rl_train_449.jsonl"
-    )
-    lockbox_path = args.subsumption_dir / "data" / "rft" / "zjs_rl_lockbox_45.jsonl"
-    rubrics_path = args.subsumption_dir / "evaluator" / "zjs_rubrics.jsonl"
-    sft_source_path = args.subsumption_dir / "data" / "rft" / "zjs_ctxdistill_sft_8b.jsonl"
-
-    heldout = build_zjs_tasks(
-        lockbox_path, rubrics_path, per_domain=args.heldout_per_domain, seed=f"{args.seed}/heldout"
-    )
-    heldout_ids = {t["row_id"] for t in heldout}
-    if args.use_high_spread:
-        all_high = build_zjs_tasks(train_path, rubrics_path, per_domain=999, seed=args.seed)
-        tasks = [t for t in all_high if t["row_id"] not in heldout_ids][: args.per_domain * 3]
+    if args.source == "synth":
+        synth_path = args.subsumption_dir / "data" / "rft" / "synth_train.jsonl"
+        rubrics_path = args.subsumption_dir / "data" / "rft" / "synth_rubrics_filtered.jsonl"
+        all_rows = build_zjs_tasks(synth_path, rubrics_path, per_domain=999, seed=args.seed)
+        filtered = []
+        for task in all_rows:
+            rates = [
+                float(it["met_rate"])
+                for it in task["checklist"]
+                if it.get("category") != "Pitfall" and "met_rate" in it
+            ]
+            if len(rates) >= 5 and (sum(rates) / len(rates)) >= args.min_met_rate:
+                filtered.append(task)
+        by_dom: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for task in filtered:
+            by_dom[task["domain"]].append(task)
+        tasks = []
+        heldout = []
+        for dom in sorted(by_dom):
+            ordered = sorted(by_dom[dom], key=lambda item: _stable_sort_key(item["row_id"], args.seed))
+            tasks.extend(ordered[: args.per_domain])
+            heldout.extend(ordered[args.per_domain : args.per_domain + args.heldout_per_domain])
+        tasks.sort(key=lambda item: _stable_sort_key(item["row_id"], f"{args.seed}/order"))
+        heldout.sort(key=lambda item: _stable_sort_key(item["row_id"], f"{args.seed}/heldout"))
+        sft_rows = []
     else:
-        tasks = build_zjs_tasks(train_path, rubrics_path, per_domain=args.per_domain, seed=args.seed)
+        train_path = args.subsumption_dir / "data" / "rft" / (
+            "zjs_overfit32.jsonl" if args.use_high_spread else "zjs_rl_train_449.jsonl"
+        )
+        lockbox_path = args.subsumption_dir / "data" / "rft" / "zjs_rl_lockbox_45.jsonl"
+        rubrics_path = args.subsumption_dir / "evaluator" / "zjs_rubrics.jsonl"
+        sft_source_path = args.subsumption_dir / "data" / "rft" / "zjs_ctxdistill_sft_8b.jsonl"
+
+        heldout = build_zjs_tasks(
+            lockbox_path, rubrics_path, per_domain=args.heldout_per_domain, seed=f"{args.seed}/heldout"
+        )
+        heldout_ids = {t["row_id"] for t in heldout}
+        if args.use_high_spread:
+            all_high = build_zjs_tasks(train_path, rubrics_path, per_domain=999, seed=args.seed)
+            tasks = [t for t in all_high if t["row_id"] not in heldout_ids][: args.per_domain * 3]
+        else:
+            tasks = build_zjs_tasks(train_path, rubrics_path, per_domain=args.per_domain, seed=args.seed)
+        sft_rows = []
+        if sft_source_path.exists():
+            train_ids_pre = {t["row_id"] for t in tasks}
+            for row in load_jsonl(sft_source_path):
+                rid = row.get("row_id")
+                if rid and rid not in train_ids_pre and rid not in heldout_ids and row.get("messages"):
+                    sft_rows.append({"messages": row["messages"]})
+
+    heldout_ids = {t["row_id"] for t in heldout}
     train_ids = {t["row_id"] for t in tasks}
     overlap = train_ids & heldout_ids
     if overlap:
         raise ValueError(f"Training and held-out sets overlap on {len(overlap)} row(s): {sorted(overlap)[:5]}")
-
-    sft_rows = []
-    if sft_source_path.exists():
-        for row in load_jsonl(sft_source_path):
-            rid = row.get("row_id")
-            if rid and rid not in train_ids and rid not in heldout_ids and row.get("messages"):
-                sft_rows.append({"messages": row["messages"]})
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     tasks_out = args.output_dir / "zjs_train_tasks.jsonl"

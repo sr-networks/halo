@@ -166,6 +166,7 @@ def train_one_halo_epoch(
     max_completion_length: int,
     advantage_method: str,
     loss_type: str,
+    policy_gradient_formulation: str,
     min_log_prob: float,
     seed: int,
     enable_thinking: bool,
@@ -241,6 +242,7 @@ def train_one_halo_epoch(
         kl_beta=kl_beta,
         advantage_method=advantage_method,
         loss_type=loss_type,
+        policy_gradient_formulation=policy_gradient_formulation,
         min_log_prob=min_log_prob,
         use_chunked_grpo_logprobs=True,
         drop_degenerate_groups=drop_degenerate,
@@ -326,6 +328,8 @@ def _run_train_subprocess(args: argparse.Namespace, *, epoch: int, prev_adapter:
         args.advantage_method,
         "--loss-type",
         args.loss_type,
+        "--policy-gradient-formulation",
+        args.policy_gradient_formulation,
         "--min-log-prob",
         str(args.min_log_prob),
         "--seed",
@@ -352,6 +356,7 @@ def _score_rollout_groups(
     judge_url: str,
     judge_concurrency: int,
     reasoning_effort: str,
+    holistic_weight: float = 0.3,
 ) -> tuple[list[list[float]], list[list[dict[str, Any]]]]:
     flat_items: list[tuple[str, list[dict[str, Any]], str]] = []
     spans: list[tuple[int, int]] = []
@@ -368,6 +373,7 @@ def _score_rollout_groups(
             url=judge_url,
             concurrency=judge_concurrency,
             reasoning_effort=reasoning_effort,
+            holistic_weight=holistic_weight,
         )
     )
     rewards_per_task: list[list[float]] = []
@@ -441,6 +447,7 @@ def run_experiment(args: argparse.Namespace) -> None:
             judge_url=args.judge_url,
             judge_concurrency=args.judge_concurrency,
             reasoning_effort=args.judge_reasoning_effort,
+            holistic_weight=args.holistic_weight,
         )
         (epoch0_dir / "judge_details.json").write_text(json.dumps(details0, ensure_ascii=False), encoding="utf-8")
 
@@ -518,6 +525,7 @@ def run_experiment(args: argparse.Namespace) -> None:
                 judge_url=args.judge_url,
                 judge_concurrency=args.judge_concurrency,
                 reasoning_effort=args.judge_reasoning_effort,
+                holistic_weight=args.holistic_weight,
             )
             (epoch_dir / "judge_details.json").write_text(json.dumps(details, ensure_ascii=False), encoding="utf-8")
             ds_rows = [
@@ -619,6 +627,7 @@ def run_experiment(args: argparse.Namespace) -> None:
                     judge_url=args.judge_url,
                     judge_concurrency=args.judge_concurrency,
                     reasoning_effort=args.judge_reasoning_effort,
+                    holistic_weight=args.holistic_weight,
                 )
                 for idx, rews, dets in zip(changed_indices, new_rewards, new_details, strict=True):
                     rewards[idx] = rews
@@ -707,6 +716,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--judge-url", default=DEFAULT_OPENROUTER_URL)
     parser.add_argument("--judge-concurrency", type=int, default=8)
     parser.add_argument("--judge-reasoning-effort", default="low")
+    parser.add_argument("--holistic-weight", type=float, default=0.3)
     parser.add_argument("--learning-rate", type=float, default=2.0e-5)
     parser.add_argument("--kl-beta", type=float, default=0.04)
     parser.add_argument("--lora-r", type=int, default=32)
@@ -717,6 +727,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-completion-length", type=int, default=1600)
     parser.add_argument("--advantage-method", default="quantile_norm")
     parser.add_argument("--loss-type", default="dapo")
+    parser.add_argument("--policy-gradient-formulation", choices=["prob_weighted", "reinforce"], default="prob_weighted")
     parser.add_argument("--min-log-prob", type=float, default=-3.0)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--enable-thinking", action="store_true")
@@ -751,6 +762,7 @@ def main() -> None:
             max_completion_length=args.max_completion_length,
             advantage_method=args.advantage_method,
             loss_type=args.loss_type,
+            policy_gradient_formulation=args.policy_gradient_formulation,
             min_log_prob=args.min_log_prob,
             seed=args.seed,
             enable_thinking=args.enable_thinking,
