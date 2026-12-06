@@ -88,10 +88,12 @@ und inhaltlich sauber beherrscht (d.h. in den neuen Lösungsversuchen korrekt le
 "Pitfall"-Punkt den Fehler sicher vermeidet).
 
 Regeln:
-- Markiere einen Punkt NUR dann als "addressed": true, wenn die neuen Lösungsversuche ihn klar und
-  inhaltlich überzeugend erfüllen (nicht bei bloßen Schlagworten oder nur teilweiser/unsicherer Lösung).
-- Wenn ein Punkt noch gar nicht, fehlerhaft oder nur lückenhaft bearbeitet wird, setze "addressed": false.
-- Ziel ist eine aktualisierte Checkliste, die sich auf die NOCH UNGELÖSTEN Schwächen fokussiert.
+- Markiere einen Punkt als "addressed": true, wenn die neuen Lösungsversuche den Kern dieses
+  Prüfpunkts bereits im Wesentlichen korrekt erfassen und auf den Sachverhalt anwenden (bzw. bei
+  einem "Pitfall"-Punkt den beschriebenen Fehler vermeiden).
+- Markiere einen Punkt als "addressed": false, wenn er noch fehlt, inhaltlich falsch ist oder
+  zentrale Bestandteile ungelöst bleiben.
+- Ziel ist eine aktualisierte Checkliste, die sich auf die NOCH UNGELÖSTEN Fehler und Lücken fokussiert.
 
 SACHVERHALT / AUFGABE:
 {{{ANGABE_TEXT}}}

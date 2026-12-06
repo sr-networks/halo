@@ -115,7 +115,7 @@ def generate_rollouts(
         for start in range(0, len(expanded_prompts), batch_size):
             chunk = expanded_prompts[start : start + batch_size]
             batch_texts = [text for _, text in chunk]
-            encoded = tokenizer(batch_texts, return_tensors="pt", padding=True, truncation=True, max_length=3584)
+            encoded = tokenizer(batch_texts, return_tensors="pt", padding=True, truncation=True, max_length=4608)
             encoded = {key: val.to(model.device) for key, val in encoded.items()}
             prompt_len = encoded["input_ids"].shape[1]
             generated = model.generate(
@@ -477,6 +477,15 @@ def run_experiment(args: argparse.Namespace) -> None:
     for epoch in range(1, args.epochs):
         epoch_dir = run_dir / f"epoch_{epoch}"
         epoch_dir.mkdir(parents=True, exist_ok=True)
+        if (epoch_dir / "adapter").exists() and (epoch_dir / "epoch_summary.json").exists():
+            logger.info("Resuming: epoch %d already complete at %s", epoch, epoch_dir)
+            ep_summary = json.loads((epoch_dir / "epoch_summary.json").read_text(encoding="utf-8"))
+            if args.mode == "hybrid" and (epoch_dir / "rubric_updates.json").exists():
+                recs = json.loads((epoch_dir / "rubric_updates.json").read_text(encoding="utf-8"))
+                active_rubrics = [rec["updated_checklist"] for rec in recs]
+            prev_adapter = epoch_dir / "adapter"
+            history.append(ep_summary)
+            continue
         logger.info("=== Mode=%s | Epoch %d/%d ===", args.mode, epoch, args.epochs - 1)
 
         if args.mode == "standard":
@@ -682,7 +691,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--lora-alpha", type=int, default=64)
     parser.add_argument("--per-device-batch-size", type=int, default=2)
     parser.add_argument("--grad-accum-steps", type=int, default=4)
-    parser.add_argument("--max-prompt-length", type=int, default=3072)
+    parser.add_argument("--max-prompt-length", type=int, default=4608)
     parser.add_argument("--max-completion-length", type=int, default=1600)
     parser.add_argument("--advantage-method", default="quantile_norm")
     parser.add_argument("--loss-type", default="dapo")

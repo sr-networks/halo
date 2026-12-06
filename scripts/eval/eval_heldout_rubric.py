@@ -91,7 +91,7 @@ def generate_answers(
                 return_tensors="pt",
                 padding=True,
                 truncation=True,
-                max_length=3584,
+                max_length=4608,
             )
             encoded = {k: v.to(model.device) for k, v in encoded.items()}
             prompt_len = encoded["input_ids"].shape[1]
