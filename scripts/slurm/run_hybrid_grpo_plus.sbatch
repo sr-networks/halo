@@ -31,19 +31,23 @@ MAX_NEW_TOKENS="${MAX_NEW_TOKENS:-4096}"
 GEN_BATCH_SIZE="${GEN_BATCH_SIZE:-24}"
 PER_DEVICE_BATCH="${PER_DEVICE_BATCH:-2}"
 GRAD_ACCUM="${GRAD_ACCUM:-4}"
-LR="${LR:-1.0e-4}"
-KL_BETA="${KL_BETA:-0.0}"
+LR="${LR:-4.0e-5}"
+KL_BETA="${KL_BETA:-0.015}"
+WARMUP_RATIO="${WARMUP_RATIO:-0.1}"
+MAX_GRAD_NORM="${MAX_GRAD_NORM:-0.5}"
+EPOCH_LR_DECAY="${EPOCH_LR_DECAY:-0.90}"
 LORA_SCOPE="${LORA_SCOPE:-attention}"
 ADV_METHOD="${ADV_METHOD:-z_norm}"
 LOSS_TYPE="${LOSS_TYPE:-dr_grpo}"
-PG_FORM="${PG_FORM:-prob_weighted}"
+PG_FORM="${PG_FORM:-reinforce}"
 MIN_SPREAD="${MIN_SPREAD:-0.04}"
 ENABLE_THINKING="${ENABLE_THINKING:-0}"
 EVAL_TASKS="${EVAL_TASKS:-30}"
 EVAL_SAMPLES="${EVAL_SAMPLES:-2}"
 SEED="${SEED:-42}"
 RUN_ARMS="${RUN_ARMS:-standard:off_policy:hybrid}"
-REPORT_TO="${REPORT_TO:-wandb}"
+REPORT_TO="${REPORT_TO:-none}"
+SYNC_WANDB="${SYNC_WANDB:-1}"
 export WANDB_PROJECT="${WANDB_PROJECT:-halo-hybrid-grpo}"
 
 CAMPAIGN_DIR="$BASE/runs/$CAMPAIGN_ID"
@@ -87,6 +91,9 @@ run_arm() {
     --grad-accum-steps "$GRAD_ACCUM" \
     --learning-rate "$LR" \
     --kl-beta "$KL_BETA" \
+    --warmup-ratio "$WARMUP_RATIO" \
+    --max-grad-norm "$MAX_GRAD_NORM" \
+    --epoch-lr-decay "$EPOCH_LR_DECAY" \
     --lora-target-scope "$LORA_SCOPE" \
     --advantage-method "$ADV_METHOD" \
     --loss-type "$LOSS_TYPE" \
@@ -97,6 +104,9 @@ run_arm() {
     --report-to "$REPORT_TO" \
     --run-name "${CAMPAIGN_ID}-${arm_name}" \
     "${extra_flags[@]}"
+  if [ "$SYNC_WANDB" = "1" ]; then
+    "$VENV/bin/python" -u scripts/eval/sync_wandb.py --runs-dir "$BASE/runs" --campaign "$CAMPAIGN_ID" --project "$WANDB_PROJECT" || true
+  fi
 }
 
 eval_ckpt() {
@@ -191,6 +201,9 @@ report = {
     "num_rollouts": int("$NUM_ROLLOUTS"),
     "learning_rate": float("$LR"),
     "kl_beta": float("$KL_BETA"),
+    "warmup_ratio": float("$WARMUP_RATIO"),
+    "max_grad_norm": float("$MAX_GRAD_NORM"),
+    "epoch_lr_decay": float("$EPOCH_LR_DECAY"),
     "advantage_method": "$ADV_METHOD",
     "loss_type": "$LOSS_TYPE",
     "policy_gradient_formulation": "$PG_FORM",
@@ -205,5 +218,9 @@ for label, ev in evals.items():
     arm = arms.get(label, {})
     print(f"{label:16s} | rubric={ev['mean_rubric_reward']:.4f} median={ev['median_rubric_reward']:.4f} items_frac={ev['mean_items_frac']:.4f} pit={ev['mean_pitfalls_hit']:.3f} | rollouts={arm.get('total_rollouts_generated', 0)} judge_cost=\${arm.get('total_judge_cost_usd', 0.0):.3f}")
 PY
+
+if [ "$SYNC_WANDB" = "1" ]; then
+  "$VENV/bin/python" -u scripts/eval/sync_wandb.py --runs-dir "$BASE/runs" --campaign "$CAMPAIGN_ID" --project "$WANDB_PROJECT" || true
+fi
 
 echo "[$(date -u +%FT%TZ)] Campaign $CAMPAIGN_ID complete."

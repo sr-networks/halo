@@ -16,6 +16,7 @@ import asyncio
 import gc
 import json
 import logging
+import math
 import shutil
 import statistics
 import subprocess
@@ -188,6 +189,8 @@ def train_one_halo_epoch(
     output_dir: Path,
     learning_rate: float,
     kl_beta: float,
+    warmup_ratio: float,
+    max_grad_norm: float,
     lora_r: int,
     lora_alpha: int,
     lora_target_scope: str,
@@ -277,6 +280,11 @@ def train_one_halo_epoch(
             target_modules=target_modules,
         )
 
+    total_completions = sum(len(row["completions"]) for row in rendered_rows)
+    est_steps = max(1, math.ceil(total_completions / max(1, per_device_batch_size * grad_accum_steps)))
+    warmup_steps = max(1, round(est_steps * warmup_ratio)) if warmup_ratio > 0.0 else 0
+    lr_scheduler_type = "constant_with_warmup" if warmup_steps > 0 else "constant"
+
     training_args = OfflineGRPOConfig(
         output_dir=str(output_dir / "trainer_out"),
         per_device_train_batch_size=per_device_batch_size,
@@ -284,8 +292,9 @@ def train_one_halo_epoch(
         num_train_epochs=1.0,
         learning_rate=learning_rate,
         weight_decay=0.01,
-        lr_scheduler_type="constant",
-        warmup_steps=0,
+        lr_scheduler_type=lr_scheduler_type,
+        warmup_steps=warmup_steps,
+        max_grad_norm=max_grad_norm,
         bf16=True,
         gradient_checkpointing=True,
         gradient_checkpointing_kwargs={"use_reentrant": False},
@@ -349,6 +358,7 @@ def train_one_halo_epoch(
 
 def _run_train_subprocess(args: argparse.Namespace, *, epoch: int, prev_adapter: Path | None, dataset_path: Path, epoch_dir: Path) -> dict[str, Any]:
     """Run one Halo OfflineGRPOTrainer epoch in a clean subprocess so GPU memory and Accelerate state reset cleanly."""
+    epoch_lr = args.learning_rate * (args.epoch_lr_decay**epoch)
     cmd = [
         sys.executable,
         str(Path(__file__).resolve()),
@@ -361,9 +371,13 @@ def _run_train_subprocess(args: argparse.Namespace, *, epoch: int, prev_adapter:
         "--epoch-dir",
         str(epoch_dir),
         "--learning-rate",
-        str(args.learning_rate),
+        str(epoch_lr),
         "--kl-beta",
         str(args.kl_beta),
+        "--warmup-ratio",
+        str(args.warmup_ratio),
+        "--max-grad-norm",
+        str(args.max_grad_norm),
         "--lora-r",
         str(args.lora_r),
         "--lora-alpha",
@@ -787,8 +801,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--judge-concurrency", type=int, default=8)
     parser.add_argument("--judge-reasoning-effort", default="low")
     parser.add_argument("--holistic-weight", type=float, default=0.0)
-    parser.add_argument("--learning-rate", type=float, default=1.0e-4)
-    parser.add_argument("--kl-beta", type=float, default=0.0)
+    parser.add_argument("--learning-rate", type=float, default=4.0e-5)
+    parser.add_argument("--kl-beta", type=float, default=0.015)
+    parser.add_argument("--warmup-ratio", type=float, default=0.1)
+    parser.add_argument("--max-grad-norm", type=float, default=0.5)
+    parser.add_argument("--epoch-lr-decay", type=float, default=0.90)
     parser.add_argument("--lora-r", type=int, default=32)
     parser.add_argument("--lora-alpha", type=int, default=64)
     parser.add_argument("--lora-target-scope", choices=["attention", "all"], default="attention")
@@ -798,7 +815,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-completion-length", type=int, default=4160)
     parser.add_argument("--advantage-method", default="z_norm")
     parser.add_argument("--loss-type", default="dr_grpo")
-    parser.add_argument("--policy-gradient-formulation", choices=["prob_weighted", "reinforce"], default="prob_weighted")
+    parser.add_argument("--policy-gradient-formulation", choices=["prob_weighted", "reinforce"], default="reinforce")
     parser.add_argument("--min-log-prob", type=float, default=-3.0)
     parser.add_argument("--min-group-spread", type=float, default=0.04)
     parser.add_argument("--seed", type=int, default=42)
@@ -832,6 +849,8 @@ def main() -> None:
             output_dir=args.epoch_dir,
             learning_rate=args.learning_rate,
             kl_beta=args.kl_beta,
+            warmup_ratio=args.warmup_ratio,
+            max_grad_norm=args.max_grad_norm,
             lora_r=args.lora_r,
             lora_alpha=args.lora_alpha,
             lora_target_scope=args.lora_target_scope,

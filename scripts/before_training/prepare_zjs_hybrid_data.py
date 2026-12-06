@@ -105,6 +105,12 @@ def main() -> None:
         default=0.15,
         help="Minimum precomputed mean item met_rate when --source=synth (filters out floor-zero cases).",
     )
+    parser.add_argument(
+        "--keep-heldout-from",
+        type=Path,
+        default=None,
+        help="Optional existing zjs_heldout_eval.jsonl whose exact held-out rows are preserved and excluded from train.",
+    )
     parser.add_argument("--seed", default="halo-hybrid-grpo-v1")
     args = parser.parse_args()
 
@@ -125,13 +131,25 @@ def main() -> None:
         for task in filtered:
             by_dom[task["domain"]].append(task)
         tasks = []
-        heldout = []
-        for dom in sorted(by_dom):
-            ordered = sorted(by_dom[dom], key=lambda item: _stable_sort_key(item["row_id"], args.seed))
-            tasks.extend(ordered[: args.per_domain])
-            heldout.extend(ordered[args.per_domain : args.per_domain + args.heldout_per_domain])
-        tasks.sort(key=lambda item: _stable_sort_key(item["row_id"], f"{args.seed}/order"))
-        heldout.sort(key=lambda item: _stable_sort_key(item["row_id"], f"{args.seed}/heldout"))
+        if args.keep_heldout_from is not None:
+            heldout = load_jsonl(args.keep_heldout_from)
+            fixed_heldout_ids = {t["row_id"] for t in heldout}
+            for dom in sorted(by_dom):
+                ordered = [
+                    item
+                    for item in sorted(by_dom[dom], key=lambda item: _stable_sort_key(item["row_id"], args.seed))
+                    if item["row_id"] not in fixed_heldout_ids
+                ]
+                tasks.extend(ordered[: args.per_domain])
+            tasks.sort(key=lambda item: _stable_sort_key(item["row_id"], f"{args.seed}/order"))
+        else:
+            heldout = []
+            for dom in sorted(by_dom):
+                ordered = sorted(by_dom[dom], key=lambda item: _stable_sort_key(item["row_id"], args.seed))
+                tasks.extend(ordered[: args.per_domain])
+                heldout.extend(ordered[args.per_domain : args.per_domain + args.heldout_per_domain])
+            tasks.sort(key=lambda item: _stable_sort_key(item["row_id"], f"{args.seed}/order"))
+            heldout.sort(key=lambda item: _stable_sort_key(item["row_id"], f"{args.seed}/heldout"))
         sft_rows = []
     else:
         train_path = args.subsumption_dir / "data" / "rft" / (
