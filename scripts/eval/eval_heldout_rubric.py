@@ -15,7 +15,7 @@ from typing import Any
 
 import torch
 from peft import PeftModel
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer, CompileConfig
 
 from halo.rewards.rubric_adaptive import (
     DEFAULT_OPENROUTER_URL,
@@ -53,9 +53,11 @@ def generate_answers(
     max_new_tokens: int,
     temperature: float,
     top_p: float,
+    top_k: int,
     batch_size: int,
     seed: int,
     enable_thinking: bool,
+    cuda_graph_rollouts: bool = True,
 ) -> list[tuple[dict[str, Any], int, str]]:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
@@ -72,9 +74,14 @@ def generate_answers(
         device_map="cuda" if torch.cuda.is_available() else "cpu",
     )
     if adapter_path is not None:
-        model = PeftModel.from_pretrained(model, str(adapter_path))
+        model = PeftModel.from_pretrained(model, str(adapter_path)).merge_and_unload()
     model.eval()
     model.config.use_cache = True
+
+    gen_kwargs: dict[str, Any] = {}
+    if cuda_graph_rollouts and torch.cuda.is_available():
+        gen_kwargs["cache_implementation"] = "static"
+        gen_kwargs["compile_config"] = CompileConfig(mode="reduce-overhead")
 
     work = [
         (task, sample_idx, render_prompt(tokenizer, task["messages"], enable_thinking=enable_thinking))
@@ -95,24 +102,33 @@ def generate_answers(
             )
             encoded = {k: v.to(model.device) for k, v in encoded.items()}
             prompt_len = encoded["input_ids"].shape[1]
-            gen = model.generate(
-                **encoded,
-                max_new_tokens=max_new_tokens,
-                do_sample=temperature > 0.0,
-                temperature=temperature if temperature > 0.0 else None,
-                top_p=top_p if temperature > 0.0 else None,
-                pad_token_id=tokenizer.pad_token_id,
-                eos_token_id=tokenizer.eos_token_id,
-            )
+            sample_kwargs: dict[str, Any] = {
+                "max_new_tokens": max_new_tokens,
+                "do_sample": temperature > 0.0,
+                "temperature": temperature if temperature > 0.0 else None,
+                "top_p": top_p if temperature > 0.0 else None,
+                "top_k": top_k if temperature > 0.0 and top_k > 0 else None,
+                "pad_token_id": tokenizer.pad_token_id,
+                "eos_token_id": tokenizer.eos_token_id,
+            }
+            try:
+                gen = model.generate(**encoded, **sample_kwargs, **gen_kwargs)
+            except Exception as exc:  # noqa: BLE001
+                if not gen_kwargs:
+                    raise
+                logger.warning("CUDA-graph static eval decode failed (%s); falling back to eager SDPA.", exc)
+                gen_kwargs = {}
+                gen = model.generate(**encoded, **sample_kwargs)
             decoded = tokenizer.batch_decode(gen[:, prompt_len:], skip_special_tokens=True)
             for (task, sample_idx, _), text in zip(chunk, decoded, strict=True):
                 outputs.append((task, sample_idx, strip_thinking(text)))
 
     logger.info(
-        "Generated %d held-out answers in %.1fs (adapter=%s)",
+        "Generated %d held-out answers in %.1fs (adapter=%s, cuda_graph=%s)",
         len(outputs),
         time.time() - t0,
         adapter_path or "base",
+        bool(gen_kwargs),
     )
     del model
     gc.collect()
@@ -132,9 +148,11 @@ def main() -> None:
     parser.add_argument("--max-tasks", type=int, default=0)
     parser.add_argument("--samples", type=int, default=1)
     parser.add_argument("--max-new-tokens", type=int, default=1536)
-    parser.add_argument("--temperature", type=float, default=0.7)
-    parser.add_argument("--top-p", type=float, default=0.95)
+    parser.add_argument("--temperature", type=float, default=None)
+    parser.add_argument("--top-p", type=float, default=None)
+    parser.add_argument("--top-k", type=int, default=20)
     parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--cuda-graph-rollouts", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--enable-thinking", action="store_true")
     parser.add_argument("--judge-model", default=DEFAULT_RUBRIC_JUDGE_MODEL)
@@ -143,6 +161,10 @@ def main() -> None:
     parser.add_argument("--judge-reasoning-effort", default="low")
     parser.add_argument("--holistic-weight", type=float, default=0.0)
     args = parser.parse_args()
+    if args.temperature is None:
+        args.temperature = 0.6 if args.enable_thinking else 0.7
+    if args.top_p is None:
+        args.top_p = 0.95 if args.enable_thinking else 0.8
 
     tasks = load_jsonl(args.tasks_jsonl)
     if args.max_tasks > 0:
@@ -156,9 +178,11 @@ def main() -> None:
         max_new_tokens=args.max_new_tokens,
         temperature=args.temperature,
         top_p=args.top_p,
+        top_k=args.top_k,
         batch_size=args.batch_size,
         seed=args.seed,
         enable_thinking=args.enable_thinking,
+        cuda_graph_rollouts=args.cuda_graph_rollouts,
     )
 
     judge_items = [(task["sachverhalt"], task["checklist"], ans) for task, _, ans in generated]

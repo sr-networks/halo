@@ -76,12 +76,14 @@ def test_score_checklist_verdicts_weights_and_pitfall_penalty():
     assert reward_pit == pytest.approx(1.35 / 2.0 - 0.5 / 2.0)
     assert detail_pit["pitfalls_hit"] == 1
 
-    # Default combine_rubric_reward uses pure checklist reward (no holistic blend).
+    # Default combine_rubric_reward uses pure checklist reward (no holistic blend, no hard length penalty).
     assert combine_rubric_reward(0.0, 40.0) == pytest.approx(0.0)
     assert combine_rubric_reward(0.5, 90.0) == pytest.approx(0.5)
-    assert combine_rubric_reward(0.5, None) == pytest.approx(0.5)
-    # Over-length decay scales down cleanly between 1400 and 2400 words.
-    assert combine_rubric_reward(0.8, word_count=1900) == pytest.approx(0.4)
+    assert combine_rubric_reward(0.5, None, word_count=1900) == pytest.approx(0.5)
+    # Optional over-length decay scales down cleanly only when explicitly enabled.
+    assert combine_rubric_reward(0.8, word_count=1900, word_penalty_start=1400, word_penalty_zero=2400) == pytest.approx(
+        0.4
+    )
 
 
 def test_rubric_update_parse_and_prune_removes_solved_items_and_pitfalls():

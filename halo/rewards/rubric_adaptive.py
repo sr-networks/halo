@@ -382,10 +382,10 @@ def combine_rubric_reward(
     *,
     holistic_weight: float = 0.0,
     word_count: int | None = None,
-    word_penalty_start: int = 1400,
-    word_penalty_zero: int = 2400,
+    word_penalty_start: int = 0,
+    word_penalty_zero: int = 0,
 ) -> float:
-    """Apply optional over-length decay to checklist reward (pure checklist when ``holistic_weight == 0.0``)."""
+    """Return pure checklist reward (or optional holistic blend/length cap when explicitly enabled)."""
     if holistic_score is None or holistic_weight <= 0.0:
         base = max(0.0, min(1.0, float(checklist_reward)))
     else:

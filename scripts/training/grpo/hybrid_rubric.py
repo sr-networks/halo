@@ -27,7 +27,7 @@ from typing import Any
 import datasets
 import torch
 from peft import LoraConfig, PeftModel
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer, CompileConfig
 
 from halo.configs.grpo_offline import OfflineGRPOConfig
 from halo.distributed.parallelism_config import ParallelismConfig
@@ -80,9 +80,11 @@ def generate_rollouts(
     max_new_tokens: int,
     temperature: float,
     top_p: float,
+    top_k: int,
     batch_size: int,
     seed: int,
     enable_thinking: bool,
+    cuda_graph_rollouts: bool = True,
 ) -> list[list[str]]:
     """Generate ``num_samples`` completions per task on GPU using the base model plus optional LoRA adapter."""
     torch.manual_seed(seed)
@@ -100,9 +102,17 @@ def generate_rollouts(
         device_map="cuda" if torch.cuda.is_available() else "cpu",
     )
     if adapter_path is not None:
-        model = PeftModel.from_pretrained(model, str(adapter_path))
+        peft_model = PeftModel.from_pretrained(model, str(adapter_path))
+        # Merge LoRA into base weights for inference so CUDA graphs capture a single fused decode graph.
+        model = peft_model.merge_and_unload()
     model.eval()
     model.config.use_cache = True
+
+    use_cuda_graphs = cuda_graph_rollouts and torch.cuda.is_available()
+    gen_kwargs: dict[str, Any] = {}
+    if use_cuda_graphs:
+        gen_kwargs["cache_implementation"] = "static"
+        gen_kwargs["compile_config"] = CompileConfig(mode="reduce-overhead")
 
     prompts = [render_prompt_text(tokenizer, task["messages"], enable_thinking=enable_thinking) for task in tasks]
     expanded_prompts: list[tuple[int, str]] = [
@@ -118,15 +128,23 @@ def generate_rollouts(
             encoded = tokenizer(batch_texts, return_tensors="pt", padding=True, truncation=True, max_length=4608)
             encoded = {key: val.to(model.device) for key, val in encoded.items()}
             prompt_len = encoded["input_ids"].shape[1]
-            generated = model.generate(
-                **encoded,
-                max_new_tokens=max_new_tokens,
-                do_sample=temperature > 0.0,
-                temperature=temperature if temperature > 0.0 else None,
-                top_p=top_p if temperature > 0.0 else None,
-                pad_token_id=tokenizer.pad_token_id,
-                eos_token_id=tokenizer.eos_token_id,
-            )
+            sample_kwargs: dict[str, Any] = {
+                "max_new_tokens": max_new_tokens,
+                "do_sample": temperature > 0.0,
+                "temperature": temperature if temperature > 0.0 else None,
+                "top_p": top_p if temperature > 0.0 else None,
+                "top_k": top_k if temperature > 0.0 and top_k > 0 else None,
+                "pad_token_id": tokenizer.pad_token_id,
+                "eos_token_id": tokenizer.eos_token_id,
+            }
+            try:
+                generated = model.generate(**encoded, **sample_kwargs, **gen_kwargs)
+            except Exception as exc:  # noqa: BLE001
+                if not gen_kwargs:
+                    raise
+                logger.warning("CUDA-graph static decode failed (%s); falling back to eager SDPA.", exc)
+                gen_kwargs = {}
+                generated = model.generate(**encoded, **sample_kwargs)
             new_tokens = generated[:, prompt_len:]
             decoded = tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
             for (task_idx, _), answer in zip(chunk, decoded, strict=True):
@@ -136,12 +154,13 @@ def generate_rollouts(
 
     elapsed = time.time() - t0
     logger.info(
-        "Generated %d rollouts (%d tasks x %d) in %.1fs (adapter=%s)",
+        "Generated %d rollouts (%d tasks x %d) in %.1fs (adapter=%s, cuda_graph=%s)",
         len(expanded_prompts),
         len(tasks),
         num_samples,
         elapsed,
         adapter_path or "base",
+        bool(gen_kwargs),
     )
     del model
     gc.collect()
@@ -160,6 +179,7 @@ def train_one_halo_epoch(
     kl_beta: float,
     lora_r: int,
     lora_alpha: int,
+    lora_target_scope: str,
     per_device_batch_size: int,
     grad_accum_steps: int,
     max_prompt_length: int,
@@ -168,6 +188,7 @@ def train_one_halo_epoch(
     loss_type: str,
     policy_gradient_formulation: str,
     min_log_prob: float,
+    min_group_spread: float,
     seed: int,
     enable_thinking: bool,
     report_to: str,
@@ -196,6 +217,21 @@ def train_one_halo_epoch(
     non_degenerate = sum(
         1 for row in rendered_rows if len(row["rewards"]) >= 2 and max(row["rewards"]) > min(row["rewards"])
     )
+    if min_group_spread > 0.0:
+        high_spread = [
+            row
+            for row in rendered_rows
+            if len(row["rewards"]) >= 2 and (max(row["rewards"]) - min(row["rewards"])) >= min_group_spread
+        ]
+        if high_spread:
+            logger.info(
+                "Filtered groups by min_group_spread>=%.3f: kept %d/%d groups",
+                min_group_spread,
+                len(high_spread),
+                len(rendered_rows),
+            )
+            rendered_rows = high_spread
+            non_degenerate = len(rendered_rows)
     logger.info(
         "Epoch dataset ready: %d groups (%d non-degenerate), rewards=%s",
         len(rendered_rows),
@@ -210,6 +246,11 @@ def train_one_halo_epoch(
         torch_dtype=torch.bfloat16,
     )
 
+    target_modules = (
+        ["q_proj", "k_proj", "v_proj", "o_proj"]
+        if lora_target_scope == "attention"
+        else ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+    )
     if prev_adapter_path is not None:
         base_model.enable_input_require_grads()
         model: Any = PeftModel.from_pretrained(base_model, str(prev_adapter_path), is_trainable=True)
@@ -222,7 +263,7 @@ def train_one_halo_epoch(
             lora_dropout=0.05,
             bias="none",
             task_type="CAUSAL_LM",
-            target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+            target_modules=target_modules,
         )
 
     training_args = OfflineGRPOConfig(
@@ -316,6 +357,8 @@ def _run_train_subprocess(args: argparse.Namespace, *, epoch: int, prev_adapter:
         str(args.lora_r),
         "--lora-alpha",
         str(args.lora_alpha),
+        "--lora-target-scope",
+        args.lora_target_scope,
         "--per-device-batch-size",
         str(args.per_device_batch_size),
         "--grad-accum-steps",
@@ -332,6 +375,8 @@ def _run_train_subprocess(args: argparse.Namespace, *, epoch: int, prev_adapter:
         args.policy_gradient_formulation,
         "--min-log-prob",
         str(args.min_log_prob),
+        "--min-group-spread",
+        str(args.min_group_spread),
         "--seed",
         str(args.seed + epoch * 97),
         "--report-to",
@@ -433,9 +478,11 @@ def run_experiment(args: argparse.Namespace) -> None:
             max_new_tokens=args.max_new_tokens,
             temperature=args.temperature,
             top_p=args.top_p,
+            top_k=args.top_k,
             batch_size=args.gen_batch_size,
             seed=args.seed,
             enable_thinking=args.enable_thinking,
+            cuda_graph_rollouts=args.cuda_graph_rollouts,
         )
         (epoch0_dir / "rollouts.json").write_text(json.dumps(initial_rollouts, ensure_ascii=False), encoding="utf-8")
 
@@ -512,9 +559,11 @@ def run_experiment(args: argparse.Namespace) -> None:
                 max_new_tokens=args.max_new_tokens,
                 temperature=args.temperature,
                 top_p=args.top_p,
+                top_k=args.top_k,
                 batch_size=args.gen_batch_size,
                 seed=args.seed + epoch * 1000,
                 enable_thinking=args.enable_thinking,
+                cuda_graph_rollouts=args.cuda_graph_rollouts,
             )
             (epoch_dir / "rollouts.json").write_text(json.dumps(rollouts, ensure_ascii=False), encoding="utf-8")
             rewards, details = _score_rollout_groups(
@@ -563,9 +612,11 @@ def run_experiment(args: argparse.Namespace) -> None:
                 max_new_tokens=args.max_new_tokens,
                 temperature=args.temperature,
                 top_p=args.top_p,
+                top_k=args.top_k,
                 batch_size=args.gen_batch_size,
                 seed=args.seed + epoch * 1000,
                 enable_thinking=args.enable_thinking,
+                cuda_graph_rollouts=args.cuda_graph_rollouts,
             )
             (epoch_dir / "probe_rollouts.json").write_text(json.dumps(probes, ensure_ascii=False), encoding="utf-8")
 
@@ -715,26 +766,30 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--probe-rollouts", type=int, default=2)
     parser.add_argument("--min-active-rubric-items", type=int, default=0)
     parser.add_argument("--max-new-tokens", type=int, default=1536)
-    parser.add_argument("--temperature", type=float, default=0.8)
-    parser.add_argument("--top-p", type=float, default=0.95)
+    parser.add_argument("--temperature", type=float, default=None)
+    parser.add_argument("--top-p", type=float, default=None)
+    parser.add_argument("--top-k", type=int, default=20)
     parser.add_argument("--gen-batch-size", type=int, default=16)
+    parser.add_argument("--cuda-graph-rollouts", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--judge-model", default=DEFAULT_RUBRIC_JUDGE_MODEL)
     parser.add_argument("--judge-url", default=DEFAULT_OPENROUTER_URL)
     parser.add_argument("--judge-concurrency", type=int, default=8)
     parser.add_argument("--judge-reasoning-effort", default="low")
     parser.add_argument("--holistic-weight", type=float, default=0.0)
-    parser.add_argument("--learning-rate", type=float, default=2.0e-5)
-    parser.add_argument("--kl-beta", type=float, default=0.04)
+    parser.add_argument("--learning-rate", type=float, default=1.0e-4)
+    parser.add_argument("--kl-beta", type=float, default=0.0)
     parser.add_argument("--lora-r", type=int, default=32)
     parser.add_argument("--lora-alpha", type=int, default=64)
+    parser.add_argument("--lora-target-scope", choices=["attention", "all"], default="attention")
     parser.add_argument("--per-device-batch-size", type=int, default=2)
     parser.add_argument("--grad-accum-steps", type=int, default=4)
     parser.add_argument("--max-prompt-length", type=int, default=4608)
     parser.add_argument("--max-completion-length", type=int, default=1600)
-    parser.add_argument("--advantage-method", default="quantile_norm")
-    parser.add_argument("--loss-type", default="dapo")
+    parser.add_argument("--advantage-method", default="z_norm")
+    parser.add_argument("--loss-type", default="dr_grpo")
     parser.add_argument("--policy-gradient-formulation", choices=["prob_weighted", "reinforce"], default="prob_weighted")
     parser.add_argument("--min-log-prob", type=float, default=-3.0)
+    parser.add_argument("--min-group-spread", type=float, default=0.04)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--enable-thinking", action="store_true")
     parser.add_argument("--report-to", default="none")
@@ -750,6 +805,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     args = build_parser().parse_args()
+    # Apply Qwen3 vendor sampling defaults when temperature/top_p are not explicitly overridden:
+    # thinking mode: temp=0.6, top_p=0.95, top_k=20; non-thinking mode: temp=0.7, top_p=0.8, top_k=20.
+    if args.temperature is None:
+        args.temperature = 0.6 if args.enable_thinking else 0.7
+    if args.top_p is None:
+        args.top_p = 0.95 if args.enable_thinking else 0.8
     if args.subcommand == "train_epoch":
         if args.dataset_jsonl is None or args.epoch_dir is None:
             raise ValueError("--dataset-jsonl and --epoch-dir are required for train_epoch")
@@ -762,6 +823,7 @@ def main() -> None:
             kl_beta=args.kl_beta,
             lora_r=args.lora_r,
             lora_alpha=args.lora_alpha,
+            lora_target_scope=args.lora_target_scope,
             per_device_batch_size=args.per_device_batch_size,
             grad_accum_steps=args.grad_accum_steps,
             max_prompt_length=args.max_prompt_length,
@@ -770,6 +832,7 @@ def main() -> None:
             loss_type=args.loss_type,
             policy_gradient_formulation=args.policy_gradient_formulation,
             min_log_prob=args.min_log_prob,
+            min_group_spread=args.min_group_spread,
             seed=args.seed,
             enable_thinking=args.enable_thinking,
             report_to=args.report_to,
