@@ -1,12 +1,16 @@
 #!/usr/bin/env python
-"""Run the Halo Standard vs Off-Policy vs Hybrid Rubric-Adaptive GRPO suite on Modal (1x H100).
+"""Run the Halo Standard vs Off-Policy vs Hybrid Rubric-Adaptive GRPO suite on Modal (H200).
 
 Uses Halo's official Hopper image with this repository's local checkout overlaid onto /workspace so every
-experiment runs the modified Halo code and OfflineGRPOTrainer.
+experiment runs the modified Halo code and OfflineGRPOTrainer. Supports parallel per-arm execution on
+independent H200 containers once shared_epoch0 is populated, plus clean replace-in-place W&B syncing.
 
-Usage (from repo root):
-    uv run --no-project --with modal modal run scripts/modal/run_hybrid_grpo_modal.py \
-        --data-dir /tmp/halo_zjs_hybrid_data --epochs 4 --num-rollouts 8 --probe-rollouts 2
+Usage (from /tmp so uv 0.8 skips pyproject uv-version constraint):
+    uv run --no-project --with modal modal run --detach \
+        /abs/path/scripts/modal/run_hybrid_grpo_modal.py \
+        --campaign-id stab-qwen3-8b-48t-4ep-kl015-reinf \
+        --data-subdir data_synth_48 --model Qwen/Qwen3-8B \
+        --epochs 8 --modes standard,off_policy --parallel-arms
 """
 
 from __future__ import annotations
@@ -45,6 +49,7 @@ image = (
             "TMPDIR": "/mnt/halo/tmp",
             "HALO_DATA_ROOT": "/mnt/halo",
             "TOKENIZERS_PARALLELISM": "false",
+            "WANDB_PROJECT": "halo-hybrid-grpo",
         }
     )
     .add_local_dir(str(REPO_ROOT / "halo"), remote_path="/workspace/halo")
@@ -54,18 +59,111 @@ image = (
 )
 
 
+def _resolve_arm_spec(arm_name: str, default_probe_k: int) -> tuple[str, int]:
+    """Map arm directory name ('standard', 'off_policy', 'hybrid_k1', 'hybrid_k2', 'hybrid') to (mode, probe_k)."""
+    if arm_name in ("standard", "off_policy"):
+        return arm_name, default_probe_k
+    if arm_name.startswith("hybrid_k") and arm_name[8:].isdigit():
+        return "hybrid", int(arm_name[8:])
+    if arm_name == "hybrid":
+        return "hybrid", default_probe_k
+    raise ValueError(f"Unsupported arm name: {arm_name!r}")
+
+
+def _maybe_sync_wandb(campaign_id: str) -> None:
+    if not os.environ.get("WANDB_API_KEY"):
+        logger.info("WANDB_API_KEY not set in Modal secret; skipping in-container W&B sync.")
+        return
+    subprocess.run(
+        [
+            "python",
+            "-u",
+            "scripts/eval/sync_wandb.py",
+            "--runs-dir",
+            "/mnt/halo/runs",
+            "--campaign",
+            campaign_id,
+            "--project",
+            os.environ.get("WANDB_PROJECT", "halo-hybrid-grpo"),
+        ],
+        check=False,
+    )
+
+
+def _eval_checkpoint(
+    *,
+    model: str,
+    heldout_jsonl: Path,
+    eval_dir: Path,
+    label: str,
+    adapter_path: Path | None,
+    eval_max_tasks: int,
+    n_samples: int,
+    max_new_tokens: int,
+    gen_batch_size: int,
+    holistic_weight: float,
+    judge_model: str,
+    judge_concurrency: int,
+    seed: int,
+    enable_thinking: bool,
+) -> dict:
+    summary_file = eval_dir / f"heldout_{label}_summary.json"
+    if summary_file.exists():
+        logger.info("Eval already complete: %s", label)
+        return json.loads(summary_file.read_text(encoding="utf-8"))
+    eval_cmd = [
+        "python",
+        "-u",
+        "scripts/eval/eval_heldout_rubric.py",
+        "--model",
+        model,
+        "--tasks-jsonl",
+        str(heldout_jsonl),
+        "--out-dir",
+        str(eval_dir),
+        "--label",
+        label,
+        "--max-tasks",
+        str(eval_max_tasks),
+        "--samples",
+        str(n_samples),
+        "--max-new-tokens",
+        str(max_new_tokens),
+        "--batch-size",
+        str(gen_batch_size),
+        "--cuda-graph-rollouts",
+        "--holistic-weight",
+        str(holistic_weight),
+        "--judge-model",
+        judge_model,
+        "--judge-concurrency",
+        str(judge_concurrency),
+        "--seed",
+        str(seed),
+    ]
+    if adapter_path is not None:
+        eval_cmd.extend(["--adapter", str(adapter_path)])
+    if enable_thinking:
+        eval_cmd.append("--enable-thinking")
+    subprocess.run(eval_cmd, check=True)
+    volume.commit()
+    return json.loads(summary_file.read_text(encoding="utf-8"))
+
+
 @app.function(
     image=image,
-    gpu="H100",
+    gpu="H200",
     cpu=8,
-    memory=65536,
+    memory=98304,
     volumes={"/mnt/halo": volume},
     secrets=[runtime_secret],
-    timeout=4 * 3600,
+    timeout=6 * 3600,
 )
-def run_campaign(
+def run_arm_worker(
     *,
     campaign_id: str,
+    arm_name: str,
+    data_subdir: str,
     model: str,
     epochs: int,
     num_rollouts: int,
@@ -74,70 +172,45 @@ def run_campaign(
     max_new_tokens: int,
     learning_rate: float,
     kl_beta: float,
+    warmup_ratio: float,
+    max_grad_norm: float,
+    epoch_lr_decay: float,
+    lora_target_scope: str,
+    min_group_spread: float,
     judge_model: str,
+    judge_concurrency: int,
     eval_max_tasks: int,
     eval_samples: int,
     seed: int,
-    modes_csv: str,
     enable_thinking: bool = False,
-    warmstart_sft: bool = False,
     eval_all_epochs: bool = True,
     advantage_method: str = "z_norm",
-    loss_type: str = "dapo",
-    policy_gradient_formulation: str = "prob_weighted",
+    loss_type: str = "dr_grpo",
+    policy_gradient_formulation: str = "reinforce",
     holistic_weight: float = 0.0,
     min_active_rubric_items: int = 0,
-    gen_batch_size: int = 16,
+    gen_batch_size: int = 24,
     per_device_batch_size: int = 2,
     grad_accum_steps: int = 4,
-    probe_only: bool = False,
+    run_base_eval: bool = False,
+    sync_wandb: bool = True,
 ) -> dict:
-    """Execute optional Halo SFT warm-start, run the requested GRPO arms, and evaluate on held-out task-specific rubrics."""
-    for subdir in ("hf", "hf/datasets", "tmp", "data", "models", "runs"):
+    """Train one arm through ``epochs`` and evaluate its intermediate and final checkpoints on held-out rubrics."""
+    volume.reload()
+    for subdir in ("hf", "hf/datasets", "tmp", "models", "runs"):
         (Path("/mnt/halo") / subdir).mkdir(parents=True, exist_ok=True)
     os.chdir("/workspace")
 
-    # Verify in-image CPU unit tests for our new module before spending GPU time.
     subprocess.run(
         ["pytest", "-q", "tests/cpu/rewards/test_rubric_adaptive.py", "tests/cpu/conventions/test_import_layering.py"],
         check=True,
     )
 
-    active_model = model
-    if warmstart_sft:
-        sft_dir = Path("/mnt/halo/models/qwen3-1.7b-zjs-sft")
-        existing_ckpts = sorted(
-            (p for p in sft_dir.glob("checkpoint-*") if (p / "config.json").exists()),
-            key=lambda p: int(p.name.split("-")[-1]),
-        )
-        if not existing_ckpts:
-            logger.info("Running Halo SFT warm-start on disjoint ZJS solutions -> %s", sft_dir)
-            subprocess.run(
-                [
-                    "python",
-                    "-u",
-                    "scripts/training/sft.py",
-                    "examples/sft/qwen3/qwen3-1.7b-zjs-warmstart.yaml",
-                    f"--model_name_or_path={model}",
-                    f"--output_dir={sft_dir}",
-                    f"--seed={seed}",
-                ],
-                check=True,
-            )
-            volume.commit()
-            existing_ckpts = sorted(
-                (p for p in sft_dir.glob("checkpoint-*") if (p / "config.json").exists()),
-                key=lambda p: int(p.name.split("-")[-1]),
-            )
-        if not existing_ckpts:
-            raise FileNotFoundError(f"Halo SFT warm-start produced no checkpoint-* under {sft_dir}")
-        active_model = str(existing_ckpts[-1])
-        logger.info("Using Halo SFT warm-start checkpoint as pi_0: %s", active_model)
-
-    tasks_jsonl = Path("/mnt/halo/data/zjs_train_tasks.jsonl")
-    heldout_jsonl = Path("/mnt/halo/data/zjs_heldout_eval.jsonl")
+    data_root = Path("/mnt/halo") / data_subdir
+    tasks_jsonl = data_root / "zjs_train_tasks.jsonl"
+    heldout_jsonl = data_root / "zjs_heldout_eval.jsonl"
     if not tasks_jsonl.exists() or not heldout_jsonl.exists():
-        raise FileNotFoundError(f"Expected staged datasets in /mnt/halo/data/: {tasks_jsonl}, {heldout_jsonl}")
+        raise FileNotFoundError(f"Expected staged datasets in {data_root}: {tasks_jsonl}, {heldout_jsonl}")
 
     campaign_dir = Path("/mnt/halo/runs") / campaign_id
     shared_epoch0 = campaign_dir / "shared_epoch0"
@@ -145,181 +218,276 @@ def run_campaign(
     campaign_dir.mkdir(parents=True, exist_ok=True)
     eval_dir.mkdir(parents=True, exist_ok=True)
 
-    modes = [] if probe_only else [m.strip() for m in modes_csv.split(",") if m.strip()]
-    arm_summaries: dict[str, dict] = {}
+    if run_base_eval:
+        _eval_checkpoint(
+            model=model,
+            heldout_jsonl=heldout_jsonl,
+            eval_dir=eval_dir,
+            label="base",
+            adapter_path=None,
+            eval_max_tasks=eval_max_tasks,
+            n_samples=eval_samples,
+            max_new_tokens=max_new_tokens,
+            gen_batch_size=gen_batch_size,
+            holistic_weight=holistic_weight,
+            judge_model=judge_model,
+            judge_concurrency=judge_concurrency,
+            seed=seed,
+            enable_thinking=enable_thinking,
+        )
 
-    for mode in modes:
-        arm_dir = campaign_dir / mode
-        cmd = [
-            "python",
-            "-u",
-            "scripts/training/grpo/hybrid_rubric.py",
-            "--mode",
-            mode,
-            "--model",
-            active_model,
-            "--tasks-jsonl",
-            str(tasks_jsonl),
-            "--output-dir",
-            str(arm_dir),
-            "--shared-epoch0-dir",
-            str(shared_epoch0),
-            "--epochs",
-            str(epochs),
-            "--num-rollouts",
-            str(num_rollouts),
-            "--probe-rollouts",
-            str(probe_rollouts),
-            "--min-active-rubric-items",
-            str(min_active_rubric_items),
-            "--max-new-tokens",
-            str(max_new_tokens),
-            "--max-completion-length",
-            str(max_new_tokens + 64),
-            "--gen-batch-size",
-            str(gen_batch_size),
-            "--per-device-batch-size",
-            str(per_device_batch_size),
-            "--grad-accum-steps",
-            str(grad_accum_steps),
-            "--learning-rate",
-            str(learning_rate),
-            "--kl-beta",
-            str(kl_beta),
-            "--advantage-method",
-            advantage_method,
-            "--loss-type",
-            loss_type,
-            "--policy-gradient-formulation",
-            policy_gradient_formulation,
-            "--holistic-weight",
-            str(holistic_weight),
-            "--judge-model",
-            judge_model,
-            "--seed",
-            str(seed),
-            "--run-name",
-            f"{campaign_id}-{mode}",
-        ]
-        if max_tasks > 0:
-            cmd.extend(["--max-tasks", str(max_tasks)])
-        if enable_thinking:
-            cmd.append("--enable-thinking")
-        subprocess.run(cmd, check=True)
-        volume.commit()
-        arm_summaries[mode] = json.loads((arm_dir / "run_summary.json").read_text(encoding="utf-8"))
+    mode, arm_probe_k = _resolve_arm_spec(arm_name, probe_rollouts)
+    arm_dir = campaign_dir / arm_name
+    cmd = [
+        "python",
+        "-u",
+        "scripts/training/grpo/hybrid_rubric.py",
+        "--mode",
+        mode,
+        "--model",
+        model,
+        "--tasks-jsonl",
+        str(tasks_jsonl),
+        "--output-dir",
+        str(arm_dir),
+        "--shared-epoch0-dir",
+        str(shared_epoch0),
+        "--epochs",
+        str(epochs),
+        "--num-rollouts",
+        str(num_rollouts),
+        "--probe-rollouts",
+        str(arm_probe_k),
+        "--min-active-rubric-items",
+        str(min_active_rubric_items),
+        "--max-new-tokens",
+        str(max_new_tokens),
+        "--max-completion-length",
+        str(max_new_tokens + 64),
+        "--gen-batch-size",
+        str(gen_batch_size),
+        "--cuda-graph-rollouts",
+        "--per-device-batch-size",
+        str(per_device_batch_size),
+        "--grad-accum-steps",
+        str(grad_accum_steps),
+        "--learning-rate",
+        str(learning_rate),
+        "--kl-beta",
+        str(kl_beta),
+        "--warmup-ratio",
+        str(warmup_ratio),
+        "--max-grad-norm",
+        str(max_grad_norm),
+        "--epoch-lr-decay",
+        str(epoch_lr_decay),
+        "--lora-target-scope",
+        lora_target_scope,
+        "--advantage-method",
+        advantage_method,
+        "--loss-type",
+        loss_type,
+        "--policy-gradient-formulation",
+        policy_gradient_formulation,
+        "--min-group-spread",
+        str(min_group_spread),
+        "--holistic-weight",
+        str(holistic_weight),
+        "--judge-model",
+        judge_model,
+        "--judge-concurrency",
+        str(judge_concurrency),
+        "--seed",
+        str(seed),
+        "--report-to",
+        "none",
+        "--run-name",
+        f"{campaign_id}-{arm_name}",
+    ]
+    if max_tasks > 0:
+        cmd.extend(["--max-tasks", str(max_tasks)])
+    if enable_thinking:
+        cmd.append("--enable-thinking")
+    subprocess.run(cmd, check=True)
+    volume.commit()
 
-    # Evaluate base policy + final checkpoints (and optionally every intermediate epoch) on held-out task-specific rubrics.
-    eval_targets: list[tuple[str, Path | None, int]] = [("base", None, eval_samples)]
-    if eval_all_epochs and (shared_epoch0 / "adapter").exists() and modes:
-        eval_targets.append(("shared_ep0", shared_epoch0 / "adapter", 1))
-    for mode in modes:
-        if eval_all_epochs:
-            for ep in range(1, epochs - 1):
-                ep_adapter = campaign_dir / mode / f"epoch_{ep}" / "adapter"
-                if ep_adapter.exists():
-                    eval_targets.append((f"{mode}_ep{ep}", ep_adapter, 1))
-        final_adapter = Path(arm_summaries[mode]["final_adapter"])
-        eval_targets.append((mode, final_adapter, eval_samples))
+    arm_summary = json.loads((arm_dir / "run_summary.json").read_text(encoding="utf-8"))
 
     eval_summaries: dict[str, dict] = {}
-    for label, adapter_path, n_samples in eval_targets:
-        summary_file = eval_dir / f"heldout_{label}_summary.json"
-        if summary_file.exists():
-            eval_summaries[label] = json.loads(summary_file.read_text(encoding="utf-8"))
-            continue
-        eval_cmd = [
-            "python",
-            "-u",
-            "scripts/eval/eval_heldout_rubric.py",
-            "--model",
-            active_model,
-            "--tasks-jsonl",
-            str(heldout_jsonl),
-            "--out-dir",
-            str(eval_dir),
-            "--label",
-            label,
-            "--max-tasks",
-            str(eval_max_tasks),
-            "--samples",
-            str(n_samples),
-            "--max-new-tokens",
-            str(max_new_tokens),
-            "--batch-size",
-            str(gen_batch_size),
-            "--holistic-weight",
-            str(holistic_weight),
-            "--seed",
-            str(seed),
-            "--judge-model",
-            judge_model,
-        ]
-        if adapter_path is not None:
-            eval_cmd.extend(["--adapter", str(adapter_path)])
-        if enable_thinking:
-            eval_cmd.append("--enable-thinking")
-        subprocess.run(eval_cmd, check=True)
-        volume.commit()
-        eval_summaries[label] = json.loads(summary_file.read_text(encoding="utf-8"))
+    if run_base_eval and eval_all_epochs and (shared_epoch0 / "adapter").exists():
+        eval_summaries["shared_ep0"] = _eval_checkpoint(
+            model=model,
+            heldout_jsonl=heldout_jsonl,
+            eval_dir=eval_dir,
+            label="shared_ep0",
+            adapter_path=shared_epoch0 / "adapter",
+            eval_max_tasks=eval_max_tasks,
+            n_samples=1,
+            max_new_tokens=max_new_tokens,
+            gen_batch_size=gen_batch_size,
+            holistic_weight=holistic_weight,
+            judge_model=judge_model,
+            judge_concurrency=judge_concurrency,
+            seed=seed,
+            enable_thinking=enable_thinking,
+        )
 
+    if eval_all_epochs:
+        for ep in range(1, epochs - 1):
+            ep_adapter = arm_dir / f"epoch_{ep}" / "adapter"
+            if ep_adapter.exists():
+                eval_summaries[f"{arm_name}_ep{ep}"] = _eval_checkpoint(
+                    model=model,
+                    heldout_jsonl=heldout_jsonl,
+                    eval_dir=eval_dir,
+                    label=f"{arm_name}_ep{ep}",
+                    adapter_path=ep_adapter,
+                    eval_max_tasks=eval_max_tasks,
+                    n_samples=1,
+                    max_new_tokens=max_new_tokens,
+                    gen_batch_size=gen_batch_size,
+                    holistic_weight=holistic_weight,
+                    judge_model=judge_model,
+                    judge_concurrency=judge_concurrency,
+                    seed=seed,
+                    enable_thinking=enable_thinking,
+                )
+
+    final_adapter = arm_dir / f"epoch_{epochs - 1}" / "adapter"
+    if final_adapter.exists():
+        eval_summaries[arm_name] = _eval_checkpoint(
+            model=model,
+            heldout_jsonl=heldout_jsonl,
+            eval_dir=eval_dir,
+            label=arm_name,
+            adapter_path=final_adapter,
+            eval_max_tasks=eval_max_tasks,
+            n_samples=eval_samples,
+            max_new_tokens=max_new_tokens,
+            gen_batch_size=gen_batch_size,
+            holistic_weight=holistic_weight,
+            judge_model=judge_model,
+            judge_concurrency=judge_concurrency,
+            seed=seed,
+            enable_thinking=enable_thinking,
+        )
+
+    if sync_wandb:
+        _maybe_sync_wandb(campaign_id)
+    volume.commit()
+    return {"arm": arm_name, "summary": arm_summary, "evals": eval_summaries}
+
+
+@app.function(
+    image=image,
+    cpu=2,
+    memory=4096,
+    volumes={"/mnt/halo": volume},
+    secrets=[runtime_secret],
+    timeout=600,
+)
+def finalize_campaign_report(
+    *,
+    campaign_id: str,
+    model: str,
+    epochs: int,
+    num_rollouts: int,
+    learning_rate: float,
+    kl_beta: float,
+    warmup_ratio: float,
+    max_grad_norm: float,
+    epoch_lr_decay: float,
+    advantage_method: str,
+    loss_type: str,
+    policy_gradient_formulation: str,
+    sync_wandb: bool = True,
+) -> dict:
+    """Assemble campaign_report.json from all arms and held-out evals on the shared Modal volume."""
+    volume.reload()
+    os.chdir("/workspace")
+    campaign_dir = Path("/mnt/halo/runs") / campaign_id
+    eval_dir = campaign_dir / "heldout_eval"
+    arms = {p.parent.name: json.loads(p.read_text(encoding="utf-8")) for p in sorted(campaign_dir.glob("*/run_summary.json"))}
+    evals = {
+        p.name.removeprefix("heldout_").removesuffix("_summary.json"): json.loads(p.read_text(encoding="utf-8"))
+        for p in sorted(eval_dir.glob("heldout_*_summary.json"))
+    }
     report = {
         "campaign_id": campaign_id,
-        "model": active_model,
-        "base_model": model,
-        "warmstart_sft": warmstart_sft,
+        "model": model,
         "epochs": epochs,
         "num_rollouts": num_rollouts,
-        "probe_rollouts": probe_rollouts,
-        "judge_model": judge_model,
-        "arms": arm_summaries,
-        "heldout_eval": eval_summaries,
+        "learning_rate": learning_rate,
+        "kl_beta": kl_beta,
+        "warmup_ratio": warmup_ratio,
+        "max_grad_norm": max_grad_norm,
+        "epoch_lr_decay": epoch_lr_decay,
+        "advantage_method": advantage_method,
+        "loss_type": loss_type,
+        "policy_gradient_formulation": policy_gradient_formulation,
+        "holistic_weight": 0.0,
+        "min_active_rubric_items": 0,
+        "arms": arms,
+        "heldout_eval": evals,
     }
     (campaign_dir / "campaign_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     volume.commit()
+    if sync_wandb:
+        _maybe_sync_wandb(campaign_id)
     return report
 
 
 @app.local_entrypoint()
 def main(
-    data_dir: str = "/tmp/halo_zjs_hybrid_data",
-    campaign_id: str = "qwen3-1.7b-zjs-v1",
-    model: str = "Qwen/Qwen3-1.7B",
-    epochs: int = 4,
+    data_dir: str = "",
+    data_subdir: str = "data_synth_48",
+    campaign_id: str = "stab-qwen3-8b-48t-4ep-kl015-reinf",
+    model: str = "Qwen/Qwen3-8B",
+    epochs: int = 8,
     num_rollouts: int = 8,
     probe_rollouts: int = 2,
     max_tasks: int = 0,
-    max_new_tokens: int = 1536,
-    learning_rate: float = 2.0e-5,
-    kl_beta: float = 0.04,
+    max_new_tokens: int = 4096,
+    learning_rate: float = 4.0e-5,
+    kl_beta: float = 0.015,
+    warmup_ratio: float = 0.1,
+    max_grad_norm: float = 0.5,
+    epoch_lr_decay: float = 0.90,
+    lora_target_scope: str = "attention",
+    min_group_spread: float = 0.04,
     judge_model: str = "meta/muse-spark-1.3-contributor",
+    judge_concurrency: int = 12,
     eval_max_tasks: int = 30,
     eval_samples: int = 2,
     seed: int = 42,
-    modes: str = "standard,off_policy,hybrid",
+    modes: str = "standard,off_policy",
+    parallel_arms: bool = True,
     enable_thinking: bool = False,
-    warmstart_sft: bool = False,
     eval_all_epochs: bool = True,
     advantage_method: str = "z_norm",
-    loss_type: str = "dapo",
-    policy_gradient_formulation: str = "prob_weighted",
+    loss_type: str = "dr_grpo",
+    policy_gradient_formulation: str = "reinforce",
     holistic_weight: float = 0.0,
     min_active_rubric_items: int = 0,
-    gen_batch_size: int = 16,
+    gen_batch_size: int = 24,
     per_device_batch_size: int = 2,
     grad_accum_steps: int = 4,
-    probe_only: bool = False,
+    sync_wandb: bool = True,
     out_report: str = "/tmp/halo_hybrid_campaign_report.json",
 ) -> None:
-    local_data = Path(data_dir)
-    with volume.batch_upload(force=True) as batch:
-        for fname in ("zjs_sft_warmstart.jsonl", "zjs_train_tasks.jsonl", "zjs_heldout_eval.jsonl", "manifest.json"):
-            fpath = local_data / fname
-            if fpath.exists():
-                batch.put_file(fpath, f"/data/{fname}")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    if data_dir:
+        local_data = Path(data_dir)
+        with volume.batch_upload(force=True) as batch:
+            for fname in ("zjs_sft_warmstart.jsonl", "zjs_train_tasks.jsonl", "zjs_heldout_eval.jsonl", "manifest.json"):
+                fpath = local_data / fname
+                if fpath.exists():
+                    batch.put_file(fpath, f"/{data_subdir}/{fname}")
 
-    report = run_campaign.remote(
+    arm_names = [m.strip() for m in modes.split(",") if m.strip()]
+    common_kwargs = dict(
         campaign_id=campaign_id,
+        data_subdir=data_subdir,
         model=model,
         epochs=epochs,
         num_rollouts=num_rollouts,
@@ -328,13 +496,17 @@ def main(
         max_new_tokens=max_new_tokens,
         learning_rate=learning_rate,
         kl_beta=kl_beta,
+        warmup_ratio=warmup_ratio,
+        max_grad_norm=max_grad_norm,
+        epoch_lr_decay=epoch_lr_decay,
+        lora_target_scope=lora_target_scope,
+        min_group_spread=min_group_spread,
         judge_model=judge_model,
+        judge_concurrency=judge_concurrency,
         eval_max_tasks=eval_max_tasks,
         eval_samples=eval_samples,
         seed=seed,
-        modes_csv=modes,
         enable_thinking=enable_thinking,
-        warmstart_sft=warmstart_sft,
         eval_all_epochs=eval_all_epochs,
         advantage_method=advantage_method,
         loss_type=loss_type,
@@ -344,20 +516,34 @@ def main(
         gen_batch_size=gen_batch_size,
         per_device_batch_size=per_device_batch_size,
         grad_accum_steps=grad_accum_steps,
-        probe_only=probe_only,
+        sync_wandb=sync_wandb,
+    )
+
+    if parallel_arms and len(arm_names) > 1:
+        handles = [
+            run_arm_worker.spawn(arm_name=arm, run_base_eval=(idx == 0), **common_kwargs)
+            for idx, arm in enumerate(arm_names)
+        ]
+        for handle in handles:
+            handle.get()
+    else:
+        for idx, arm in enumerate(arm_names):
+            run_arm_worker.remote(arm_name=arm, run_base_eval=(idx == 0), **common_kwargs)
+
+    report = finalize_campaign_report.remote(
+        campaign_id=campaign_id,
+        model=model,
+        epochs=epochs,
+        num_rollouts=num_rollouts,
+        learning_rate=learning_rate,
+        kl_beta=kl_beta,
+        warmup_ratio=warmup_ratio,
+        max_grad_norm=max_grad_norm,
+        epoch_lr_decay=epoch_lr_decay,
+        advantage_method=advantage_method,
+        loss_type=loss_type,
+        policy_gradient_formulation=policy_gradient_formulation,
+        sync_wandb=sync_wandb,
     )
     Path(out_report).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    for label, ev in report["heldout_eval"].items():
-        arm = report["arms"].get(label, {})
-        rollouts = arm.get("total_rollouts_generated", 0)
-        jcost = arm.get("total_judge_cost_usd", 0.0)
-        logger.info(
-            "RESULT %-12s | heldout_rubric=%.4f median=%.4f holistic=%s | rollouts=%d judge_cost=$%.3f",
-            label,
-            ev["mean_rubric_reward"],
-            ev["median_rubric_reward"],
-            f"{ev['mean_holistic_score']:.1f}" if ev.get("mean_holistic_score") is not None else "n/a",
-            rollouts,
-            jcost,
-        )
+    logger.info("Modal campaign %s complete -> %s", campaign_id, out_report)
