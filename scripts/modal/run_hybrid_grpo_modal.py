@@ -157,7 +157,7 @@ def _eval_checkpoint(
     memory=98304,
     volumes={"/mnt/halo": volume},
     secrets=[runtime_secret],
-    timeout=6 * 3600,
+    timeout=12 * 3600,
 )
 def run_arm_worker(
     *,
@@ -193,6 +193,7 @@ def run_arm_worker(
     per_device_batch_size: int = 2,
     grad_accum_steps: int = 4,
     run_base_eval: bool = False,
+    skip_arm_eval: bool = False,
     sync_wandb: bool = True,
 ) -> dict:
     """Train one arm through ``epochs`` and evaluate its intermediate and final checkpoints on held-out rubrics."""
@@ -332,7 +333,7 @@ def run_arm_worker(
             enable_thinking=enable_thinking,
         )
 
-    if eval_all_epochs:
+    if eval_all_epochs and not skip_arm_eval:
         for ep in range(1, epochs - 1):
             ep_adapter = arm_dir / f"epoch_{ep}" / "adapter"
             if ep_adapter.exists():
@@ -354,7 +355,7 @@ def run_arm_worker(
                 )
 
     final_adapter = arm_dir / f"epoch_{epochs - 1}" / "adapter"
-    if final_adapter.exists():
+    if not skip_arm_eval and final_adapter.exists():
         eval_summaries[arm_name] = _eval_checkpoint(
             model=model,
             heldout_jsonl=heldout_jsonl,
@@ -443,7 +444,7 @@ def finalize_campaign_report(
     memory=4096,
     volumes={"/mnt/halo": volume},
     secrets=[runtime_secret],
-    timeout=6 * 3600,
+    timeout=12 * 3600,
 )
 def orchestrate_campaign(
     *,
@@ -452,10 +453,19 @@ def orchestrate_campaign(
     common_kwargs: dict,
 ) -> dict:
     """Server-side orchestrator so ``modal run --detach`` survives local disconnects."""
+    volume.reload()
+    campaign_dir = Path("/mnt/halo/runs") / common_kwargs["campaign_id"]
+    shared_adapter = campaign_dir / "shared_epoch0" / "adapter"
+
     if parallel_arms and len(arm_names) > 1:
+        # Bootstrap shared_epoch0 + base eval once on a single H200 before fanning out parallel arms.
+        if not shared_adapter.exists():
+            boot_kwargs = {**common_kwargs, "epochs": 1}
+            run_arm_worker.remote(arm_name=arm_names[0], run_base_eval=True, skip_arm_eval=True, **boot_kwargs)
+            volume.reload()
         handles = [
-            run_arm_worker.spawn(arm_name=arm, run_base_eval=(idx == 0), **common_kwargs)
-            for idx, arm in enumerate(arm_names)
+            run_arm_worker.spawn(arm_name=arm, run_base_eval=False, **common_kwargs)
+            for arm in arm_names
         ]
         for handle in handles:
             handle.get()
