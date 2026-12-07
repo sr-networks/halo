@@ -33,11 +33,11 @@ def _infer_planned_epochs(camp_dir: Path, n_eps: int) -> int:
     if report_path.exists():
         report = json.loads(report_path.read_text(encoding="utf-8"))
         if report.get("epochs"):
-            return int(report["epochs"])
+            return max(int(report["epochs"]), n_eps)
     if "6ep" in camp_dir.name:
-        return 6
+        return max(6, n_eps)
     if "4ep" in camp_dir.name or "lr2e4" in camp_dir.name or "lr3e5" in camp_dir.name:
-        return 4
+        return max(4, n_eps)
     return n_eps
 
 
