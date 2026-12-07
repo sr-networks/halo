@@ -437,6 +437,49 @@ def finalize_campaign_report(
     return report
 
 
+@app.function(
+    image=image,
+    cpu=2,
+    memory=4096,
+    volumes={"/mnt/halo": volume},
+    secrets=[runtime_secret],
+    timeout=6 * 3600,
+)
+def orchestrate_campaign(
+    *,
+    arm_names: list[str],
+    parallel_arms: bool,
+    common_kwargs: dict,
+) -> dict:
+    """Server-side orchestrator so ``modal run --detach`` survives local disconnects."""
+    if parallel_arms and len(arm_names) > 1:
+        handles = [
+            run_arm_worker.spawn(arm_name=arm, run_base_eval=(idx == 0), **common_kwargs)
+            for idx, arm in enumerate(arm_names)
+        ]
+        for handle in handles:
+            handle.get()
+    else:
+        for idx, arm in enumerate(arm_names):
+            run_arm_worker.remote(arm_name=arm, run_base_eval=(idx == 0), **common_kwargs)
+
+    return finalize_campaign_report.remote(
+        campaign_id=common_kwargs["campaign_id"],
+        model=common_kwargs["model"],
+        epochs=common_kwargs["epochs"],
+        num_rollouts=common_kwargs["num_rollouts"],
+        learning_rate=common_kwargs["learning_rate"],
+        kl_beta=common_kwargs["kl_beta"],
+        warmup_ratio=common_kwargs["warmup_ratio"],
+        max_grad_norm=common_kwargs["max_grad_norm"],
+        epoch_lr_decay=common_kwargs["epoch_lr_decay"],
+        advantage_method=common_kwargs["advantage_method"],
+        loss_type=common_kwargs["loss_type"],
+        policy_gradient_formulation=common_kwargs["policy_gradient_formulation"],
+        sync_wandb=common_kwargs["sync_wandb"],
+    )
+
+
 @app.local_entrypoint()
 def main(
     data_dir: str = "",
@@ -462,6 +505,7 @@ def main(
     seed: int = 42,
     modes: str = "standard,off_policy",
     parallel_arms: bool = True,
+    detach_remote: bool = True,
     enable_thinking: bool = False,
     eval_all_epochs: bool = True,
     advantage_method: str = "z_norm",
@@ -519,31 +563,11 @@ def main(
         "sync_wandb": sync_wandb,
     }
 
-    if parallel_arms and len(arm_names) > 1:
-        handles = [
-            run_arm_worker.spawn(arm_name=arm, run_base_eval=(idx == 0), **common_kwargs)
-            for idx, arm in enumerate(arm_names)
-        ]
-        for handle in handles:
-            handle.get()
-    else:
-        for idx, arm in enumerate(arm_names):
-            run_arm_worker.remote(arm_name=arm, run_base_eval=(idx == 0), **common_kwargs)
+    if detach_remote:
+        call = orchestrate_campaign.spawn(arm_names=arm_names, parallel_arms=parallel_arms, common_kwargs=common_kwargs)
+        logger.info("Spawned detached Modal orchestrator call_id=%s for %s arms=%s", call.object_id, campaign_id, arm_names)
+        return
 
-    report = finalize_campaign_report.remote(
-        campaign_id=campaign_id,
-        model=model,
-        epochs=epochs,
-        num_rollouts=num_rollouts,
-        learning_rate=learning_rate,
-        kl_beta=kl_beta,
-        warmup_ratio=warmup_ratio,
-        max_grad_norm=max_grad_norm,
-        epoch_lr_decay=epoch_lr_decay,
-        advantage_method=advantage_method,
-        loss_type=loss_type,
-        policy_gradient_formulation=policy_gradient_formulation,
-        sync_wandb=sync_wandb,
-    )
+    report = orchestrate_campaign.remote(arm_names=arm_names, parallel_arms=parallel_arms, common_kwargs=common_kwargs)
     Path(out_report).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     logger.info("Modal campaign %s complete -> %s", campaign_id, out_report)
