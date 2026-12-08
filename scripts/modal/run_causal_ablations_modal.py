@@ -173,8 +173,9 @@ def _eval_adapter(
     *,
     eval_dir: Path,
     label: str,
-    adapter_path: Path,
+    adapter_path: Path | None,
     n_samples: int,
+    max_tasks: int = 30,
     seed: int = 42,
 ) -> dict[str, Any]:
     summary_file = eval_dir / f"heldout_{label}_summary.json"
@@ -188,8 +189,6 @@ def _eval_adapter(
         "scripts/eval/eval_heldout_rubric.py",
         "--model",
         MODEL_ID,
-        "--adapter",
-        str(adapter_path),
         "--tasks-jsonl",
         "/mnt/halo/data_synth_120/zjs_heldout_eval.jsonl",
         "--out-dir",
@@ -197,7 +196,7 @@ def _eval_adapter(
         "--label",
         label,
         "--max-tasks",
-        "30",
+        str(max_tasks),
         "--samples",
         str(n_samples),
         "--max-new-tokens",
@@ -215,6 +214,8 @@ def _eval_adapter(
         str(seed),
         "--enable-thinking",
     ]
+    if adapter_path is not None:
+        cmd.extend(["--adapter", str(adapter_path)])
     subprocess.run(cmd, check=True)
     volume.commit()
     return json.loads(summary_file.read_text(encoding="utf-8"))
@@ -326,27 +327,54 @@ def _get_or_create_run_id(arm_dir: Path) -> str:
     memory=98304,
     volumes={"/mnt/halo": volume},
     secrets=[runtime_secret],
-    timeout=10 * 3600,
+    timeout=14 * 3600,
 )
 def run_ablation_arm(arm_name: str) -> dict[str, Any]:
     volume.reload()
     os.chdir("/workspace")
     src = Path("/mnt/halo/runs") / SOURCE_CAMPAIGN
     out_root = Path("/mnt/halo/runs") / ABLATION_CAMPAIGN
-    arm_dir = out_root / arm_name
     eval_dir = out_root / "heldout_eval"
-    arm_dir.mkdir(parents=True, exist_ok=True)
     eval_dir.mkdir(parents=True, exist_ok=True)
+
+    if arm_name == "eval_n120_baselines":
+        # High-precision N=120 (40 held-out cases x 3 samples) baseline evals for tight paired stats!
+        res = {
+            "base_n120": _eval_adapter(eval_dir=eval_dir, label="base_n120", adapter_path=None, n_samples=3, max_tasks=40),
+            "off_policy_ep4_n120": _eval_adapter(
+                eval_dir=eval_dir,
+                label="off_policy_ep4_n120",
+                adapter_path=src / "off_policy" / "epoch_4" / "adapter",
+                n_samples=3,
+                max_tasks=40,
+            ),
+            "standard_ep4_n120": _eval_adapter(
+                eval_dir=eval_dir,
+                label="standard_ep4_n120",
+                adapter_path=src / "standard" / "epoch_4" / "adapter",
+                n_samples=3,
+                max_tasks=40,
+            ),
+        }
+        (out_root / "n120_baselines_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+        volume.commit()
+        return res
+
+    # std_2x2_ep5_to_8 appends directly into std_2x2_iterative's directory & live W&B run!
+    target_arm_name = "std_2x2_iterative" if arm_name == "std_2x2_ep5_to_8" else arm_name
+    arm_dir = out_root / target_arm_name
+    arm_dir.mkdir(parents=True, exist_ok=True)
     wb_run_id = _get_or_create_run_id(arm_dir)
 
     # Seed ep0 from shared_epoch0 for geometry continuity
     ep0_dst = arm_dir / "epoch_0"
     if not (ep0_dst / "adapter").exists():
         shutil.copytree(src / "shared_epoch0", ep0_dst, dirs_exist_ok=True)
-    base_ev = json.loads((src / "heldout_eval" / "heldout_base_summary.json").read_text(encoding="utf-8"))
-    ep0_ev = json.loads((src / "heldout_eval" / "heldout_shared_ep0_summary.json").read_text(encoding="utf-8"))
-    _log_wb_eval(arm_name=arm_name, run_id=wb_run_id, epoch_idx=-1, ev=base_ev)
-    _log_wb_eval(arm_name=arm_name, run_id=wb_run_id, epoch_idx=0, ev=ep0_ev)
+    if arm_name != "std_2x2_ep5_to_8":
+        base_ev = json.loads((src / "heldout_eval" / "heldout_base_summary.json").read_text(encoding="utf-8"))
+        ep0_ev = json.loads((src / "heldout_eval" / "heldout_shared_ep0_summary.json").read_text(encoding="utf-8"))
+        _log_wb_eval(arm_name=target_arm_name, run_id=wb_run_id, epoch_idx=-1, ev=base_ev)
+        _log_wb_eval(arm_name=target_arm_name, run_id=wb_run_id, epoch_idx=0, ev=ep0_ev)
 
     step_offset = 29
     train_history: list[dict[str, Any]] = []
@@ -606,6 +634,114 @@ def run_ablation_arm(arm_name: str) -> dict[str, Any]:
             ev = _eval_adapter(eval_dir=eval_dir, label=lbl, adapter_path=prev_adapter, n_samples=n_samp)
             eval_results[lbl] = ev
             _log_wb_eval(arm_name=arm_name, run_id=wb_run_id, epoch_idx=ep, ev=ev)
+
+    elif arm_name == "std_2x2_ep5_to_8":
+        # Continue std_2x2_iterative from ep4 -> ep5..ep8 (2 more fresh on-policy rounds x 2 passes each),
+        # streaming directly into std_2x2_iterative's existing W&B run (ep0..ep8 continuous!) with N=60 evals
+        # every epoch plus an N=120 (40 cases x 3 samples) final eval at ep8!
+        hr = importlib.import_module("scripts.training.grpo.hybrid_rubric")
+        _score_rollout_groups = hr._score_rollout_groups
+        _usage_cost = hr._usage_cost
+        generate_rollouts = hr.generate_rollouts
+        load_jsonl = hr.load_jsonl
+        write_jsonl = hr.write_jsonl
+
+        tasks = load_jsonl(Path("/mnt/halo/data_synth_120/zjs_train_tasks.jsonl"))
+        rubrics = [list(t["checklist"]) for t in tasks]
+        epochs_for_geom = [0, 1, 2, 3, 4]
+        step_offset = 145
+        prev_adapter = arm_dir / "epoch_4" / "adapter"
+
+        for round_start, seed_bump in ((5, 5000), (7, 7000)):
+            refresh_dir = arm_dir / f"epoch_{round_start}"
+            refresh_dir.mkdir(parents=True, exist_ok=True)
+            ds_path = refresh_dir / "train_dataset.jsonl"
+            if not ds_path.exists():
+                rollouts = generate_rollouts(
+                    model_name_or_path=MODEL_ID,
+                    adapter_path=prev_adapter,
+                    tasks=tasks,
+                    num_samples=6,
+                    max_new_tokens=6144,
+                    temperature=0.6,
+                    top_p=0.95,
+                    top_k=20,
+                    batch_size=32,
+                    seed=42 + seed_bump,
+                    enable_thinking=True,
+                    cuda_graph_rollouts=True,
+                )
+                (refresh_dir / "rollouts.json").write_text(json.dumps(rollouts, ensure_ascii=False), encoding="utf-8")
+                rewards, details = _score_rollout_groups(
+                    tasks,
+                    rollouts,
+                    rubrics,
+                    judge_model=JUDGE_MODEL,
+                    judge_url="https://openrouter.ai/api/v1/chat/completions",
+                    judge_concurrency=12,
+                    reasoning_effort="low",
+                    holistic_weight=0.0,
+                )
+                (refresh_dir / "judge_details.json").write_text(json.dumps(details, ensure_ascii=False), encoding="utf-8")
+                ds_rows = [
+                    {"row_id": task["row_id"], "prompt": task["messages"], "completions": comps, "rewards": rews}
+                    for task, comps, rews in zip(tasks, rollouts, rewards, strict=True)
+                ]
+                write_jsonl(ds_path, ds_rows)
+                flat_r = [r for grp in rewards for r in grp]
+                flat_d = [d for grp in details for d in grp]
+                (refresh_dir / "refresh_stats.json").write_text(
+                    json.dumps(
+                        {
+                            "epoch": round_start,
+                            "mean_reward": statistics.mean(flat_r),
+                            "best_of_6": statistics.mean(max(grp) for grp in rewards),
+                            "judge_cost_usd": _usage_cost(flat_d),
+                        },
+                        indent=2,
+                    ),
+                    encoding="utf-8",
+                )
+                volume.commit()
+
+            for ep in (round_start, round_start + 1):
+                lr = 6.0e-5 * (0.90**ep)
+                ep_dir = arm_dir / f"epoch_{ep}"
+                tm = _train_epoch(
+                    prev_adapter=prev_adapter,
+                    dataset_jsonl=ds_path,
+                    epoch_dir=ep_dir,
+                    learning_rate=lr,
+                    seed=42 + ep * 97,
+                    arm_name=target_arm_name,
+                    epoch=ep,
+                    wandb_run_id=wb_run_id,
+                    step_offset=step_offset,
+                )
+                step_offset += int(tm.get("global_step", 29))
+                prev_adapter = ep_dir / "adapter"
+                epochs_for_geom.append(ep)
+                logs = [x for x in tm.get("log_history", []) if "loss" in x]
+                train_history.append(
+                    {
+                        "epoch": ep,
+                        "lr": lr,
+                        "mean_kl": round(statistics.mean(x.get("positive/kl_mean", 0.0) for x in logs), 5) if logs else 0.0,
+                        "fin_gn": round(logs[-1].get("grad_norm", 0.0), 4) if logs else 0.0,
+                        "pos_lp": round(statistics.mean(x.get("positive/logps_mean", 0.0) for x in logs), 4) if logs else 0.0,
+                        "neg_lp": round(statistics.mean(x.get("negative/logps_mean", 0.0) for x in logs), 4) if logs else 0.0,
+                    }
+                )
+                # Use N=60 (30 cases x 2 samples) for every ep5-ep8 point for much lower variance!
+                lbl = f"std_2x2_iterative_ep{ep}"
+                ev = _eval_adapter(eval_dir=eval_dir, label=lbl, adapter_path=prev_adapter, n_samples=2, max_tasks=30)
+                eval_results[lbl] = ev
+                _log_wb_eval(arm_name=target_arm_name, run_id=wb_run_id, epoch_idx=ep, ev=ev)
+
+        # Also evaluate final ep8 on full 40 held-out cases x 3 samples (N=120) for razor-sharp stats!
+        eval_results["std_2x2_iterative_ep8_n120"] = _eval_adapter(
+            eval_dir=eval_dir, label="std_2x2_iterative_ep8_n120", adapter_path=prev_adapter, n_samples=3, max_tasks=40
+        )
     else:
         raise ValueError(f"Unknown ablation arm: {arm_name!r}")
 
@@ -616,7 +752,8 @@ def run_ablation_arm(arm_name: str) -> dict[str, Any]:
         "geometry": geom,
         "eval_results": eval_results,
     }
-    (arm_dir / "ablation_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    summary_name = "ablation_summary_ep5_to_8.json" if arm_name == "std_2x2_ep5_to_8" else "ablation_summary.json"
+    (arm_dir / summary_name).write_text(json.dumps(summary, indent=2), encoding="utf-8")
     volume.commit()
     return summary
 
