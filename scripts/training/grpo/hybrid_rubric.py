@@ -14,21 +14,24 @@ from __future__ import annotations
 import argparse
 import asyncio
 import gc
+import importlib
 import json
 import logging
 import math
+import os
 import shutil
 import statistics
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
 import datasets
 import torch
 from peft import LoraConfig, PeftModel
-from transformers import AutoModelForCausalLM, AutoTokenizer, CompileConfig
+from transformers import AutoModelForCausalLM, AutoTokenizer, CompileConfig, TrainerCallback
 
 from halo.configs.grpo_offline import OfflineGRPOConfig
 from halo.distributed.parallelism_config import ParallelismConfig
@@ -53,6 +56,160 @@ def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
     with path.open("w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+_STEP_METRIC_MAP: tuple[tuple[str, str], ...] = (
+    ("loss", "step/loss"),
+    ("grad_norm", "step/grad_norm"),
+    ("learning_rate", "step/learning_rate"),
+    ("positive/kl_mean", "step/positive_kl_mean"),
+    ("positive/kl_max", "step/positive_kl_max"),
+    ("negative/kl_mean", "step/negative_kl_mean"),
+    ("positive/logps_mean", "step/positive_logps_mean"),
+    ("negative/logps_mean", "step/negative_logps_mean"),
+    ("positive/pg_objective_mean", "step/positive_pg_objective_mean"),
+    ("negative/pg_objective_mean", "step/negative_pg_objective_mean"),
+    ("num_unmasked_output_tokens_seen", "step/unmasked_output_tokens"),
+)
+
+
+def _resolve_wandb_run_id(run_dir: Path) -> tuple[str, bool]:
+    """Return ``(run_id, created_now)`` persisted at ``run_dir/wandb_run_id.txt`` so all epochs share one W&B run."""
+    id_file = run_dir / "wandb_run_id.txt"
+    if id_file.exists():
+        existing = id_file.read_text(encoding="utf-8").strip()
+        if existing:
+            return existing, False
+    run_id = uuid.uuid4().hex[:12]
+    run_dir.mkdir(parents=True, exist_ok=True)
+    id_file.write_text(f"{run_id}\n", encoding="utf-8")
+    return run_id, True
+
+
+def _step_log_to_wandb_payload(
+    entry: dict[str, Any],
+    *,
+    epoch: int,
+    step_offset: int,
+    fallback_step: int | None = None,
+) -> dict[str, Any] | None:
+    """Convert one HF/Halo trainer log record into a monotonic W&B ``step/*`` payload."""
+    if "loss" not in entry and "grad_norm" not in entry:
+        return None
+    raw_step = entry.get("step", fallback_step)
+    if raw_step is None:
+        return None
+    payload: dict[str, Any] = {
+        "train_step": step_offset + int(raw_step),
+        "step/epoch": epoch,
+    }
+    for src_key, dst_key in _STEP_METRIC_MAP:
+        val = entry.get(src_key)
+        if isinstance(val, (int, float)) and not math.isnan(val) and not math.isinf(val):
+            payload[dst_key] = float(val)
+    return payload
+
+
+def _init_live_wandb(
+    *,
+    enabled: bool,
+    entity: str,
+    project: str,
+    campaign: str,
+    arm: str,
+    run_id: str,
+    config: dict[str, Any] | None = None,
+) -> Any | None:
+    """Open or resume the single live W&B run for ``<campaign>/<arm>``; never raises on W&B errors."""
+    if not enabled or not run_id or not os.environ.get("WANDB_API_KEY"):
+        return None
+    try:
+        wandb = importlib.import_module("wandb")
+
+        run = wandb.init(
+            entity=entity,
+            project=project,
+            id=run_id,
+            name=f"{campaign}/{arm}",
+            group=campaign,
+            job_type=arm,
+            tags=["live-sync", campaign, arm],
+            config=config or {"campaign": campaign, "arm": arm},
+            resume="allow",
+            reinit="finish_previous",
+        )
+        wandb.define_metric("train_step")
+        wandb.define_metric("step/*", step_metric="train_step")
+        wandb.define_metric("epoch")
+        wandb.define_metric("train/*", step_metric="epoch")
+        wandb.define_metric("rubric/*", step_metric="epoch")
+        wandb.define_metric("cumulative/*", step_metric="epoch")
+        wandb.define_metric("heldout/*", step_metric="epoch")
+        return run
+    except Exception as exc:
+        logger.warning("Live W&B init failed (continuing without live logging): %s", exc)
+        return None
+
+
+def _log_live_wandb_records(
+    *,
+    enabled: bool,
+    entity: str,
+    project: str,
+    campaign: str,
+    arm: str,
+    run_id: str,
+    records: list[dict[str, Any]],
+    config: dict[str, Any] | None = None,
+) -> None:
+    if not records:
+        return
+    run = _init_live_wandb(
+        enabled=enabled,
+        entity=entity,
+        project=project,
+        campaign=campaign,
+        arm=arm,
+        run_id=run_id,
+        config=config,
+    )
+    if run is None:
+        return
+    try:
+        for rec in records:
+            run.log(rec)
+    except Exception as exc:
+        logger.warning("Live W&B log failed (continuing): %s", exc)
+    finally:
+        try:
+            run.finish()
+        except Exception as exc:
+            logger.warning("Live W&B finish failed: %s", exc)
+
+
+class _LiveWandbStepCallback(TrainerCallback):
+    """Stream every optimizer step's loss, grad norm, KL, and log-probs live to W&B."""
+
+    def __init__(self, wb_run: Any, *, epoch: int, step_offset: int) -> None:
+        self.wb_run = wb_run
+        self.epoch = epoch
+        self.step_offset = step_offset
+
+    def on_log(self, args: Any, state: Any, control: Any, logs: dict[str, Any] | None = None, **kwargs: Any) -> None:
+        if not logs or self.wb_run is None:
+            return
+        payload = _step_log_to_wandb_payload(
+            logs,
+            epoch=self.epoch,
+            step_offset=self.step_offset,
+            fallback_step=int(state.global_step),
+        )
+        if payload is None:
+            return
+        try:
+            self.wb_run.log(payload)
+        except Exception as exc:
+            logger.warning("Live W&B step log failed at step %s: %s", state.global_step, exc)
 
 
 def render_prompt_text(tokenizer: Any, messages: list[dict[str, str]], *, enable_thinking: bool = False) -> str:
@@ -207,6 +364,14 @@ def train_one_halo_epoch(
     enable_thinking: bool,
     report_to: str,
     run_name: str,
+    wandb_live: bool = False,
+    wandb_entity: str = "sten-ruediger-capgemini",
+    wandb_project: str = "halo-hybrid-grpo",
+    wandb_campaign: str = "",
+    wandb_arm: str = "",
+    wandb_run_id: str = "",
+    wandb_step_offset: int = 0,
+    wandb_epoch: int = 0,
 ) -> dict[str, Any]:
     """Run one epoch of Halo's OfflineGRPOTrainer over ``dataset_jsonl`` and save the updated LoRA adapter."""
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -320,6 +485,26 @@ def train_one_halo_epoch(
     )
 
     t0 = time.time()
+    wb_run = _init_live_wandb(
+        enabled=wandb_live,
+        entity=wandb_entity,
+        project=wandb_project,
+        campaign=wandb_campaign or output_dir.parent.parent.name,
+        arm=wandb_arm or output_dir.parent.name,
+        run_id=wandb_run_id,
+        config={
+            "campaign": wandb_campaign or output_dir.parent.parent.name,
+            "arm": wandb_arm or output_dir.parent.name,
+            "model": model_name_or_path,
+            "kl_beta": kl_beta,
+            "loss_type": loss_type,
+            "policy_gradient_formulation": policy_gradient_formulation,
+            "enable_thinking": enable_thinking,
+        },
+    )
+    callbacks: list[TrainerCallback] = (
+        [_LiveWandbStepCallback(wb_run, epoch=wandb_epoch, step_offset=wandb_step_offset)] if wb_run is not None else []
+    )
     trainer = OfflineGRPOTrainer(
         model=model,
         args=training_args,
@@ -328,8 +513,16 @@ def train_one_halo_epoch(
         processing_class=tokenizer,
         peft_config=peft_config,
         parallelism_config=ParallelismConfig(),
+        callbacks=callbacks,
     )
-    train_result = trainer.train()
+    try:
+        train_result = trainer.train()
+    finally:
+        if wb_run is not None:
+            try:
+                wb_run.finish()
+            except Exception as exc:
+                logger.warning("Live W&B finish failed after epoch %d: %s", wandb_epoch, exc)
     adapter_dir = output_dir / "adapter"
     adapter_dir.mkdir(parents=True, exist_ok=True)
     trainer.save_model(str(adapter_dir))
@@ -356,7 +549,16 @@ def train_one_halo_epoch(
     return metrics
 
 
-def _run_train_subprocess(args: argparse.Namespace, *, epoch: int, prev_adapter: Path | None, dataset_path: Path, epoch_dir: Path) -> dict[str, Any]:
+def _run_train_subprocess(
+    args: argparse.Namespace,
+    *,
+    epoch: int,
+    prev_adapter: Path | None,
+    dataset_path: Path,
+    epoch_dir: Path,
+    wandb_run_id: str = "",
+    wandb_step_offset: int = 0,
+) -> dict[str, Any]:
     """Run one Halo OfflineGRPOTrainer epoch in a clean subprocess so GPU memory and Accelerate state reset cleanly."""
     epoch_lr = args.learning_rate * (args.epoch_lr_decay**epoch)
     cmd = [
@@ -413,6 +615,26 @@ def _run_train_subprocess(args: argparse.Namespace, *, epoch: int, prev_adapter:
         cmd.extend(["--prev-adapter", str(prev_adapter)])
     if args.enable_thinking:
         cmd.append("--enable-thinking")
+    if args.wandb_live and wandb_run_id:
+        cmd.extend(
+            [
+                "--wandb-live",
+                "--wandb-entity",
+                args.wandb_entity,
+                "--wandb-project",
+                args.wandb_project,
+                "--wandb-campaign",
+                args.wandb_campaign or args.output_dir.parent.name,
+                "--wandb-arm",
+                args.wandb_arm or args.output_dir.name,
+                "--wandb-run-id",
+                wandb_run_id,
+                "--wandb-step-offset",
+                str(wandb_step_offset),
+                "--wandb-epoch",
+                str(epoch),
+            ]
+        )
     subprocess.run(cmd, check=True)
     return json.loads((epoch_dir / "train_metrics.json").read_text(encoding="utf-8"))
 
@@ -480,6 +702,33 @@ def run_experiment(args: argparse.Namespace) -> None:
 
     epoch0_dir = run_dir / "epoch_0"
     shared_dir = args.shared_epoch0_dir
+    wb_campaign = args.wandb_campaign or run_dir.parent.name
+    wb_arm = args.wandb_arm or run_dir.name
+    wb_run_id, wb_created = _resolve_wandb_run_id(run_dir) if args.wandb_live else ("", False)
+    wb_config = {
+        "campaign": wb_campaign,
+        "arm": wb_arm,
+        "mode": args.mode,
+        "model": args.model,
+        "num_tasks": len(tasks),
+        "epochs": args.epochs,
+        "num_rollouts": args.num_rollouts,
+        "probe_rollouts": args.probe_rollouts if args.mode == "hybrid" else 0,
+        "learning_rate": args.learning_rate,
+        "kl_beta": args.kl_beta,
+        "enable_thinking": args.enable_thinking,
+    }
+
+    def _epoch_wandb_record(ep_summary: dict[str, Any], hist_so_far: list[dict[str, Any]]) -> dict[str, Any]:
+        return {
+            "epoch": int(ep_summary["epoch"]),
+            "train/mean_reward": float(ep_summary.get("mean_reward", 0.0)),
+            "train/loss": float(ep_summary["train_loss"]) if ep_summary.get("train_loss") is not None else 0.0,
+            "rubric/active_items": float(ep_summary.get("mean_active_rubric_items", 0.0)),
+            "cumulative/rollouts": sum(int(h.get("new_rollouts_generated", 0)) for h in hist_so_far),
+            "cumulative/judge_calls": sum(int(h.get("judge_calls", 0)) for h in hist_so_far),
+            "cumulative/judge_cost_usd": round(sum(float(h.get("judge_cost_usd", 0.0)) for h in hist_so_far), 5),
+        }
 
     # Epoch 0: shared base rollout generation, initial full-rubric grading, and first Halo update.
     if shared_dir is not None and (shared_dir / "rollouts.json").exists() and (shared_dir / "adapter").exists():
@@ -493,6 +742,26 @@ def run_experiment(args: argparse.Namespace) -> None:
         current_rewards: list[list[float]] = [
             [float(r) for r in row["rewards"]] for row in load_jsonl(epoch0_dir / "train_dataset.jsonl")
         ]
+        if args.wandb_live and wb_created:
+            replay_records: list[dict[str, Any]] = []
+            tm0_path = epoch0_dir / "train_metrics.json"
+            if tm0_path.exists():
+                tm0 = json.loads(tm0_path.read_text(encoding="utf-8"))
+                for entry in tm0.get("log_history", []):
+                    payload = _step_log_to_wandb_payload(entry, epoch=0, step_offset=0)
+                    if payload is not None:
+                        replay_records.append(payload)
+            replay_records.append(_epoch_wandb_record(epoch0_summary, [epoch0_summary]))
+            _log_live_wandb_records(
+                enabled=args.wandb_live,
+                entity=args.wandb_entity,
+                project=args.wandb_project,
+                campaign=wb_campaign,
+                arm=wb_arm,
+                run_id=wb_run_id,
+                records=replay_records,
+                config=wb_config,
+            )
     else:
         epoch0_dir.mkdir(parents=True, exist_ok=True)
         initial_rollouts = generate_rollouts(
@@ -532,7 +801,13 @@ def run_experiment(args: argparse.Namespace) -> None:
         current_rewards = rewards0
 
         train_metrics0 = _run_train_subprocess(
-            args, epoch=0, prev_adapter=None, dataset_path=ds_path0, epoch_dir=epoch0_dir
+            args,
+            epoch=0,
+            prev_adapter=None,
+            dataset_path=ds_path0,
+            epoch_dir=epoch0_dir,
+            wandb_run_id=wb_run_id,
+            wandb_step_offset=0,
         )
         flat_rewards0 = [r for grp in rewards0 for r in grp]
         flat_details0 = [d for grp in details0 for d in grp]
@@ -549,6 +824,16 @@ def run_experiment(args: argparse.Namespace) -> None:
             "train_seconds": train_metrics0["train_seconds"],
         }
         (epoch0_dir / "epoch_summary.json").write_text(json.dumps(epoch0_summary, indent=2), encoding="utf-8")
+        _log_live_wandb_records(
+            enabled=args.wandb_live,
+            entity=args.wandb_entity,
+            project=args.wandb_project,
+            campaign=wb_campaign,
+            arm=wb_arm,
+            run_id=wb_run_id,
+            records=[_epoch_wandb_record(epoch0_summary, [epoch0_summary])],
+            config=wb_config,
+        )
         if shared_dir is not None and shared_dir != epoch0_dir:
             if shared_dir.exists():
                 shutil.rmtree(shared_dir)
@@ -738,8 +1023,15 @@ def run_experiment(args: argparse.Namespace) -> None:
         else:
             raise ValueError(f"Unsupported mode: {args.mode!r}")
 
+        step_offset = sum(int(h.get("global_step", 0)) for h in history)
         train_metrics = _run_train_subprocess(
-            args, epoch=epoch, prev_adapter=prev_adapter, dataset_path=ds_path, epoch_dir=epoch_dir
+            args,
+            epoch=epoch,
+            prev_adapter=prev_adapter,
+            dataset_path=ds_path,
+            epoch_dir=epoch_dir,
+            wandb_run_id=wb_run_id,
+            wandb_step_offset=step_offset,
         )
         prev_adapter = epoch_dir / "adapter"
 
@@ -758,6 +1050,16 @@ def run_experiment(args: argparse.Namespace) -> None:
         }
         (epoch_dir / "epoch_summary.json").write_text(json.dumps(ep_summary, indent=2), encoding="utf-8")
         history.append(ep_summary)
+        _log_live_wandb_records(
+            enabled=args.wandb_live,
+            entity=args.wandb_entity,
+            project=args.wandb_project,
+            campaign=wb_campaign,
+            arm=wb_arm,
+            run_id=wb_run_id,
+            records=[_epoch_wandb_record(ep_summary, history)],
+            config=wb_config,
+        )
         logger.info("Epoch %d summary: %s", epoch, json.dumps(ep_summary))
 
     final_summary = {
@@ -822,11 +1124,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--enable-thinking", action="store_true")
     parser.add_argument("--report-to", default="none")
     parser.add_argument("--run-name", default="halo-hybrid-grpo")
+    parser.add_argument("--wandb-live", action="store_true")
+    parser.add_argument("--wandb-entity", default="sten-ruediger-capgemini")
+    parser.add_argument("--wandb-project", default="halo-hybrid-grpo")
+    parser.add_argument("--wandb-campaign", default="")
+    parser.add_argument("--wandb-arm", default="")
 
     # Internal train_epoch arguments
     parser.add_argument("--dataset-jsonl", type=Path, default=None)
     parser.add_argument("--epoch-dir", type=Path, default=None)
     parser.add_argument("--prev-adapter", type=Path, default=None)
+    parser.add_argument("--wandb-run-id", default="")
+    parser.add_argument("--wandb-step-offset", type=int, default=0)
+    parser.add_argument("--wandb-epoch", type=int, default=0)
     return parser
 
 
@@ -867,6 +1177,14 @@ def main() -> None:
             enable_thinking=args.enable_thinking,
             report_to=args.report_to,
             run_name=args.run_name,
+            wandb_live=args.wandb_live,
+            wandb_entity=args.wandb_entity,
+            wandb_project=args.wandb_project,
+            wandb_campaign=args.wandb_campaign,
+            wandb_arm=args.wandb_arm,
+            wandb_run_id=args.wandb_run_id,
+            wandb_step_offset=args.wandb_step_offset,
+            wandb_epoch=args.wandb_epoch,
         )
         return
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import math
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,19 @@ import wandb
 logger = logging.getLogger(__name__)
 
 ARMS = ("standard", "off_policy", "hybrid", "hybrid_k1", "hybrid_k2")
+_STEP_METRIC_MAP: tuple[tuple[str, str], ...] = (
+    ("loss", "step/loss"),
+    ("grad_norm", "step/grad_norm"),
+    ("learning_rate", "step/learning_rate"),
+    ("positive/kl_mean", "step/positive_kl_mean"),
+    ("positive/kl_max", "step/positive_kl_max"),
+    ("negative/kl_mean", "step/negative_kl_mean"),
+    ("positive/logps_mean", "step/positive_logps_mean"),
+    ("negative/logps_mean", "step/negative_logps_mean"),
+    ("positive/pg_objective_mean", "step/positive_pg_objective_mean"),
+    ("negative/pg_objective_mean", "step/negative_pg_objective_mean"),
+    ("num_unmasked_output_tokens_seen", "step/unmasked_output_tokens"),
+)
 
 
 def _load_eval(eval_dir: Path, label: str) -> dict[str, Any] | None:
@@ -95,6 +109,13 @@ def sync_campaigns(
                 config={"campaign": camp, "arm": arm, "completed_epochs": len(ep_files)},
                 reinit="finish_previous",
             )
+            wandb.define_metric("train_step")
+            wandb.define_metric("step/*", step_metric="train_step")
+            wandb.define_metric("epoch")
+            wandb.define_metric("train/*", step_metric="epoch")
+            wandb.define_metric("rubric/*", step_metric="epoch")
+            wandb.define_metric("cumulative/*", step_metric="epoch")
+            wandb.define_metric("heldout/*", step_metric="epoch")
             if base_ev is not None:
                 wandb.log(
                     {
@@ -105,15 +126,39 @@ def sync_campaigns(
                         "heldout/items_frac": base_ev.get("mean_items_frac", 0.0),
                         "heldout/pitfalls_hit": base_ev.get("mean_pitfalls_hit", 0.0),
                         "heldout/words": base_ev.get("mean_words", 0.0),
-                    },
-                    step=0,
+                    }
                 )
             cum_roll = 0
             cum_jc = 0
             cum_cost = 0.0
+            step_offset = 0
             for ep_file in ep_files:
                 ed = json.loads(ep_file.read_text(encoding="utf-8"))
                 ep = int(ed.get("epoch", 0))
+                tm_path = ep_file.parent / "train_metrics.json"
+                ep_steps = int(ed.get("global_step", 0))
+                if tm_path.exists():
+                    tm = json.loads(tm_path.read_text(encoding="utf-8"))
+                    hist = tm.get("log_history", []) if isinstance(tm, dict) else []
+                    max_step_in_ep = 0
+                    for entry in hist:
+                        if not isinstance(entry, dict) or ("loss" not in entry and "grad_norm" not in entry):
+                            continue
+                        raw_step = entry.get("step")
+                        if raw_step is None:
+                            continue
+                        max_step_in_ep = max(max_step_in_ep, int(raw_step))
+                        step_payload: dict[str, Any] = {
+                            "train_step": step_offset + int(raw_step),
+                            "step/epoch": ep,
+                        }
+                        for src_key, dst_key in _STEP_METRIC_MAP:
+                            val = entry.get(src_key)
+                            if isinstance(val, (int, float)) and not math.isnan(val) and not math.isinf(val):
+                                step_payload[dst_key] = float(val)
+                        wandb.log(step_payload)
+                    ep_steps = max(ep_steps, max_step_in_ep)
+                step_offset += ep_steps
                 cum_roll += int(ed.get("new_rollouts_generated", 0))
                 cum_jc += int(ed.get("judge_calls", 0))
                 cum_cost += float(ed.get("judge_cost_usd", 0.0))
@@ -142,7 +187,7 @@ def sync_campaigns(
                             "heldout/words": ev.get("mean_words", 0.0),
                         }
                     )
-                wandb.log(log_d, step=ep + 1)
+                wandb.log(log_d)
             run.finish()
             synced += 1
             logger.info("Synced %s/%s (%d eps)", camp, arm, len(ep_files))

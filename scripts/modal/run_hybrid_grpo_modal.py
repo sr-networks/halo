@@ -15,6 +15,7 @@ Usage (from /tmp so uv 0.8 skips pyproject uv-version constraint):
 
 from __future__ import annotations
 
+import importlib
 import json
 import logging
 import os
@@ -68,6 +69,58 @@ def _resolve_arm_spec(arm_name: str, default_probe_k: int) -> tuple[str, int]:
     if arm_name == "hybrid":
         return "hybrid", default_probe_k
     raise ValueError(f"Unsupported arm name: {arm_name!r}")
+
+
+def _log_eval_to_live_wandb(
+    *,
+    campaign_id: str,
+    arm_dir: Path,
+    arm_name: str,
+    epoch_idx: int,
+    eval_summary: dict,
+    cumulative_rollouts: int | None = None,
+) -> None:
+    """Append one held-out eval checkpoint directly into the arm's single live W&B run."""
+    if not os.environ.get("WANDB_API_KEY"):
+        return
+    id_file = arm_dir / "wandb_run_id.txt"
+    if not id_file.exists():
+        return
+    run_id = id_file.read_text(encoding="utf-8").strip()
+    if not run_id:
+        return
+    try:
+        wandb = importlib.import_module("wandb")
+
+        ev = eval_summary.get("summary", eval_summary)
+        run = wandb.init(
+            entity="sten-ruediger-capgemini",
+            project=os.environ.get("WANDB_PROJECT", "halo-hybrid-grpo"),
+            id=run_id,
+            name=f"{campaign_id}/{arm_name}",
+            group=campaign_id,
+            job_type=arm_name,
+            tags=["live-sync", campaign_id, arm_name],
+            resume="allow",
+            reinit="finish_previous",
+        )
+        wandb.define_metric("epoch")
+        wandb.define_metric("heldout/*", step_metric="epoch")
+        wandb.define_metric("cumulative/*", step_metric="epoch")
+        payload: dict[str, object] = {
+            "epoch": epoch_idx,
+            "heldout/rubric_reward": ev.get("mean_rubric_reward", 0.0),
+            "heldout/median_rubric": ev.get("median_rubric_reward", 0.0),
+            "heldout/items_frac": ev.get("mean_items_frac", 0.0),
+            "heldout/pitfalls_hit": ev.get("mean_pitfalls_hit", 0.0),
+            "heldout/words": ev.get("mean_words", 0.0),
+        }
+        if cumulative_rollouts is not None:
+            payload["cumulative/rollouts"] = cumulative_rollouts
+        run.log(payload)
+        run.finish()
+    except Exception as exc:
+        logger.warning("Live W&B eval log failed for %s/%s ep=%d: %s", campaign_id, arm_name, epoch_idx, exc)
 
 
 def _maybe_sync_wandb(campaign_id: str) -> None:
@@ -157,7 +210,7 @@ def _eval_checkpoint(
     memory=98304,
     volumes={"/mnt/halo": volume},
     secrets=[runtime_secret],
-    timeout=12 * 3600,
+    timeout=24 * 3600,
 )
 def run_arm_worker(
     *,
@@ -309,10 +362,34 @@ def run_arm_worker(
         cmd.extend(["--max-tasks", str(max_tasks)])
     if enable_thinking:
         cmd.append("--enable-thinking")
+    if sync_wandb and os.environ.get("WANDB_API_KEY"):
+        cmd.extend(
+            [
+                "--wandb-live",
+                "--wandb-project",
+                os.environ.get("WANDB_PROJECT", "halo-hybrid-grpo"),
+                "--wandb-campaign",
+                campaign_id,
+                "--wandb-arm",
+                arm_name,
+            ]
+        )
     subprocess.run(cmd, check=True)
     volume.commit()
 
     arm_summary = json.loads((arm_dir / "run_summary.json").read_text(encoding="utf-8"))
+    live_wandb_active = sync_wandb and bool(os.environ.get("WANDB_API_KEY")) and (arm_dir / "wandb_run_id.txt").exists()
+
+    base_summary_path = eval_dir / "heldout_base_summary.json"
+    if live_wandb_active and base_summary_path.exists():
+        _log_eval_to_live_wandb(
+            campaign_id=campaign_id,
+            arm_dir=arm_dir,
+            arm_name=arm_name,
+            epoch_idx=-1,
+            eval_summary=json.loads(base_summary_path.read_text(encoding="utf-8")),
+            cumulative_rollouts=0,
+        )
 
     eval_summaries: dict[str, dict] = {}
     if run_base_eval and eval_all_epochs and (shared_epoch0 / "adapter").exists():
@@ -331,6 +408,15 @@ def run_arm_worker(
             judge_concurrency=judge_concurrency,
             seed=seed,
             enable_thinking=enable_thinking,
+        )
+    ep0_summary_path = eval_dir / "heldout_shared_ep0_summary.json"
+    if live_wandb_active and ep0_summary_path.exists():
+        _log_eval_to_live_wandb(
+            campaign_id=campaign_id,
+            arm_dir=arm_dir,
+            arm_name=arm_name,
+            epoch_idx=0,
+            eval_summary=json.loads(ep0_summary_path.read_text(encoding="utf-8")),
         )
 
     if eval_all_epochs and not skip_arm_eval:
@@ -353,6 +439,14 @@ def run_arm_worker(
                     seed=seed,
                     enable_thinking=enable_thinking,
                 )
+                if live_wandb_active:
+                    _log_eval_to_live_wandb(
+                        campaign_id=campaign_id,
+                        arm_dir=arm_dir,
+                        arm_name=arm_name,
+                        epoch_idx=ep,
+                        eval_summary=eval_summaries[f"{arm_name}_ep{ep}"],
+                    )
 
     final_adapter = arm_dir / f"epoch_{epochs - 1}" / "adapter"
     if not skip_arm_eval and final_adapter.exists():
@@ -372,8 +466,16 @@ def run_arm_worker(
             seed=seed,
             enable_thinking=enable_thinking,
         )
+        if live_wandb_active:
+            _log_eval_to_live_wandb(
+                campaign_id=campaign_id,
+                arm_dir=arm_dir,
+                arm_name=arm_name,
+                epoch_idx=epochs - 1,
+                eval_summary=eval_summaries[arm_name],
+            )
 
-    if sync_wandb:
+    if sync_wandb and not live_wandb_active:
         _maybe_sync_wandb(campaign_id)
     volume.commit()
     return {"arm": arm_name, "summary": arm_summary, "evals": eval_summaries}
@@ -433,7 +535,8 @@ def finalize_campaign_report(
     }
     (campaign_dir / "campaign_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     volume.commit()
-    if sync_wandb:
+    has_live_runs = any((campaign_dir / arm / "wandb_run_id.txt").exists() for arm in arms)
+    if sync_wandb and not has_live_runs:
         _maybe_sync_wandb(campaign_id)
     return report
 
@@ -444,7 +547,7 @@ def finalize_campaign_report(
     memory=4096,
     volumes={"/mnt/halo": volume},
     secrets=[runtime_secret],
-    timeout=12 * 3600,
+    timeout=24 * 3600,
 )
 def orchestrate_campaign(
     *,
