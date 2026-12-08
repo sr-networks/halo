@@ -278,6 +278,7 @@ def main() -> None:
     p.add_argument("--work-dir", type=Path, required=True)
     p.add_argument("--adapters-dir", type=Path, required=True)
     p.add_argument("--wandb-run-id", default="c283dfde5b6f")
+    p.add_argument("--rounds", default="5,7", help="Comma-separated refresh rounds to run (subset of 5,7).")
     args = p.parse_args()
 
     heldout_jsonl = args.data_dir / "zjs_heldout_eval.jsonl"
@@ -316,23 +317,33 @@ def main() -> None:
     tasks = load_jsonl(args.data_dir / "zjs_train_tasks.jsonl")
     rubrics = [list(t["checklist"]) for t in tasks]
 
-    # Seed epoch_4 adapter from downloaded Modal checkpoint
-    prev_adapter = args.adapters_dir / "std_2x2_ep4" / "adapter"
-    if not prev_adapter.exists():
-        raise FileNotFoundError(f"Missing starting adapter: {prev_adapter}")
-
-    step_offset = 145
-    train_history: list[dict[str, Any]] = []
-    eval_results: dict[str, Any] = {}
-    geom_epochs = [4]
-
-    # Copy epoch_4 adapter into arm_dir/epoch_4/adapter so geometry includes ep4 -> ep5..ep8
+    selected_rounds = {int(x.strip()) for x in args.rounds.split(",") if x.strip()}
+    # Seed epoch_4 adapter from downloaded Modal checkpoint; if starting at round 7, resume from epoch_6!
     ep4_ad = arm_dir / "epoch_4" / "adapter"
     if not ep4_ad.exists():
-        shutil.copytree(prev_adapter, ep4_ad)
-    prev_adapter = ep4_ad
+        src_ep4 = args.adapters_dir / "std_2x2_ep4" / "adapter"
+        if not src_ep4.exists():
+            raise FileNotFoundError(f"Missing starting adapter: {src_ep4}")
+        shutil.copytree(src_ep4, ep4_ad)
+
+    first_round = min(selected_rounds)
+    if first_round == 7:
+        prev_adapter = arm_dir / "epoch_6" / "adapter"
+        if not prev_adapter.exists():
+            raise FileNotFoundError(f"Missing epoch_6 adapter for round 7: {prev_adapter}")
+        step_offset = 145 + 58
+        geom_epochs = [4, 5, 6]
+    else:
+        prev_adapter = ep4_ad
+        step_offset = 145
+        geom_epochs = [4]
+
+    train_history: list[dict[str, Any]] = []
+    eval_results: dict[str, Any] = {}
 
     for round_start, seed_bump in ((5, 5000), (7, 7000)):
+        if round_start not in selected_rounds:
+            continue
         refresh_dir = arm_dir / f"epoch_{round_start}"
         refresh_dir.mkdir(parents=True, exist_ok=True)
         ds_path = refresh_dir / "train_dataset.jsonl"
@@ -423,22 +434,25 @@ def main() -> None:
             eval_results[lbl] = ev
             _log_wb_eval(arm_name=arm_name, run_id=args.wandb_run_id, epoch_idx=ep, ev=ev)
 
-    eval_results["std_2x2_iterative_ep8_n120"] = _eval_adapter(
-        heldout_jsonl=heldout_jsonl,
-        eval_dir=eval_dir,
-        label="std_2x2_iterative_ep8_n120",
-        adapter_path=prev_adapter,
-        n_samples=3,
-        max_tasks=40,
-    )
+    if 7 in selected_rounds:
+        eval_results["std_2x2_iterative_ep8_n120"] = _eval_adapter(
+            heldout_jsonl=heldout_jsonl,
+            eval_dir=eval_dir,
+            label="std_2x2_iterative_ep8_n120",
+            adapter_path=prev_adapter,
+            n_samples=3,
+            max_tasks=40,
+        )
     summary = {
         "arm": "std_2x2_ep5_to_8",
+        "rounds": sorted(selected_rounds),
         "train_history": train_history,
         "geometry": _measure_geometry(arm_dir, geom_epochs),
         "eval_results": eval_results,
     }
-    (arm_dir / "ablation_summary_ep5_to_8.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    logger.info("Finished std_2x2_ep5_to_8!")
+    suffix = "_".join(str(r) for r in sorted(selected_rounds))
+    (arm_dir / f"ablation_summary_r{suffix}.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    logger.info("Finished std_2x2_ep5_to_8 rounds=%s!", sorted(selected_rounds))
 
 
 if __name__ == "__main__":
