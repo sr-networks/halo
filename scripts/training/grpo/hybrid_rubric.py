@@ -943,6 +943,7 @@ def run_experiment(args: argparse.Namespace) -> None:
                     concurrency=args.judge_concurrency,
                     reasoning_effort=args.judge_reasoning_effort,
                     min_active_items=args.min_active_rubric_items,
+                    never_prune_pitfalls=args.never_prune_pitfalls,
                 )
             )
             rubric_records = []
@@ -1092,6 +1093,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--num-rollouts", type=int, default=8)
     parser.add_argument("--probe-rollouts", type=int, default=2)
     parser.add_argument("--min-active-rubric-items", type=int, default=0)
+    parser.add_argument("--never-prune-pitfalls", action="store_true")
     parser.add_argument("--max-new-tokens", type=int, default=4096)
     parser.add_argument("--temperature", type=float, default=None)
     parser.add_argument("--top-p", type=float, default=None)

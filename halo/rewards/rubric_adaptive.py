@@ -644,6 +644,7 @@ async def update_one_rubric(
     temperature: float = 0.2,
     reasoning_effort: str | None = "low",
     min_active_items: int = 0,
+    never_prune_pitfalls: bool = False,
 ) -> tuple[RubricUpdateResult, dict[str, Any]]:
     """Ask the judge LLM which checklist items (including Pitfalls) are already solved by ``probe_answers`` and remove them."""
     if not checklist:
@@ -690,6 +691,7 @@ async def update_one_rubric(
                 reasons,
                 summary,
                 min_active_items=min_active_items,
+                never_prune_pitfalls=never_prune_pitfalls,
             )
             info["valid"] = True
             info["attempts"] = attempt + 1
@@ -756,6 +758,7 @@ async def update_many_rubrics(
     max_tokens: int = 8192,
     reasoning_effort: str | None = "low",
     min_active_items: int = 0,
+    never_prune_pitfalls: bool = False,
 ) -> list[tuple[RubricUpdateResult, dict[str, Any]]]:
     """Update rubrics for a batch of ``(sachverhalt, checklist, probe_answers)`` tuples concurrently."""
     key = _resolve_api_key(api_key)
@@ -776,6 +779,7 @@ async def update_many_rubrics(
                     max_tokens=max_tokens,
                     reasoning_effort=reasoning_effort,
                     min_active_items=min_active_items,
+                    never_prune_pitfalls=never_prune_pitfalls,
                 )
 
         return list(await asyncio.gather(*[_run(item) for item in items]))
