@@ -243,6 +243,7 @@ def generate_rollouts(
     seed: int,
     enable_thinking: bool,
     cuda_graph_rollouts: bool = True,
+    checkpoint_path: Path | None = None,
 ) -> list[list[str]]:
     """Generate ``num_samples`` completions per task on GPU using the base model plus optional LoRA adapter."""
     torch.manual_seed(seed)
@@ -277,11 +278,22 @@ def generate_rollouts(
         (task_idx, prompt_text) for task_idx, prompt_text in enumerate(prompts) for _ in range(num_samples)
     ]
     results: list[list[str]] = [[] for _ in tasks]
+    start_offset = 0
+    if checkpoint_path is not None and checkpoint_path.exists():
+        ckpt = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+        saved_results = ckpt.get("results")
+        saved_done = int(ckpt.get("done_prompts", 0))
+        if isinstance(saved_results, list) and len(saved_results) == len(tasks) and 0 < saved_done <= len(expanded_prompts):
+            results = saved_results
+            start_offset = saved_done
+            logger.info("Resuming rollout generation from %d/%d prompts (%s)", start_offset, len(expanded_prompts), checkpoint_path)
 
     t0 = time.time()
     n_hit_cap = 0
+    total_chunks = (len(expanded_prompts) + batch_size - 1) // batch_size
     with torch.inference_mode():
-        for start in range(0, len(expanded_prompts), batch_size):
+        for start in range(start_offset, len(expanded_prompts), batch_size):
+            chunk_t0 = time.time()
             chunk = expanded_prompts[start : start + batch_size]
             batch_texts = [text for _, text in chunk]
             encoded = tokenizer(batch_texts, return_tensors="pt", padding=True, truncation=True, max_length=4608)
@@ -318,6 +330,24 @@ def generate_rollouts(
                 # Keep full completion (including any <think>...</think> block) for exact policy log-prob training;
                 # rubric_adaptive strips thinking blocks before sending answers to the judge.
                 results[task_idx].append(answer.strip())
+            done_prompts = start + len(chunk)
+            chunk_idx = (done_prompts + batch_size - 1) // batch_size
+            logger.info(
+                "Rollout chunk %d/%d (%d/%d prompts) finished in %.1fs (elapsed=%.1fs)",
+                chunk_idx,
+                total_chunks,
+                done_prompts,
+                len(expanded_prompts),
+                time.time() - chunk_t0,
+                time.time() - t0,
+            )
+            if checkpoint_path is not None:
+                tmp = checkpoint_path.with_suffix(".tmp")
+                tmp.write_text(
+                    json.dumps({"done_prompts": done_prompts, "results": results}, ensure_ascii=False),
+                    encoding="utf-8",
+                )
+                tmp.replace(checkpoint_path)
 
     elapsed = time.time() - t0
     logger.info(
