@@ -273,8 +273,25 @@ def main() -> None:
         ]
         if args.never_prune_pitfalls:
             cmd.append("--never-prune-pitfalls")
+        rollout_gpus = [train_gpu]
+        if len(visible_gpus) > 1:
+            if pending_bg_eval is not None and eval_bg_gpu is not None:
+                prev_ep, prev_lbl, prev_proc, prev_file = pending_bg_eval
+                if prev_proc is None or prev_proc.poll() is not None:
+                    prev_ev = _finish_eval_adapter(prev_proc, prev_file, prev_lbl)
+                    _log_wb_eval(arm_dir=arm_dir, arm_name=args.arm_name, epoch_idx=prev_ep, ev=prev_ev)
+                    pending_bg_eval = None
+                    rollout_gpus = list(visible_gpus)
+                else:
+                    rollout_gpus = [g for g in visible_gpus if g != eval_bg_gpu]
+            else:
+                rollout_gpus = list(visible_gpus)
         train_env = os.environ.copy()
-        train_env["CUDA_VISIBLE_DEVICES"] = train_gpu
+        if len(rollout_gpus) > 1:
+            cmd.extend(["--rollout-gpus", ",".join(rollout_gpus), "--train-gpu", train_gpu])
+            logger.info("Running ep%d with sharded probes on GPUs %s and train on GPU %s", ep, rollout_gpus, train_gpu)
+        else:
+            train_env["CUDA_VISIBLE_DEVICES"] = train_gpu
         subprocess.run(cmd, check=True, env=train_env)
 
         # Once hybrid_rubric.py has created wandb_run_id.txt on ep1, seed base (-1) & shared_ep0 (0) points once.
@@ -298,8 +315,8 @@ def main() -> None:
 
         adapter_path = arm_dir / f"epoch_{ep}" / "adapter"
         lbl = f"{args.arm_name}_ep{ep}"
-        if eval_bg_gpu is not None and ep < args.end_epoch:
-            # Overlap current epoch's held-out eval on GPU 1 while next epoch runs on GPU 0.
+        if eval_bg_gpu is not None and ep < args.end_epoch and ep not in (4, 8):
+            # Overlap current epoch's held-out eval on GPU 1 while next epoch runs on remaining GPUs.
             proc, summary_file = _launch_eval_adapter(
                 heldout_jsonl=heldout_jsonl,
                 eval_dir=eval_dir,
@@ -310,8 +327,8 @@ def main() -> None:
                 gpu_id=eval_bg_gpu,
             )
             pending_bg_eval = (ep, lbl, proc, summary_file)
-        elif eval_bg_gpu is not None and ep == 8:
-            # Run ep8 N=60 eval on GPU 0 and ep8 N=120 final eval on GPU 1 in parallel.
+        elif eval_bg_gpu is not None and ep in (4, 8):
+            # Run N=60 eval on GPU 0 and N=120 eval on GPU 1 in parallel at milestone epochs (4 and 8).
             proc_n60, file_n60 = _launch_eval_adapter(
                 heldout_jsonl=heldout_jsonl,
                 eval_dir=eval_dir,
@@ -324,7 +341,7 @@ def main() -> None:
             proc_n120, file_n120 = _launch_eval_adapter(
                 heldout_jsonl=heldout_jsonl,
                 eval_dir=eval_dir,
-                label=f"{args.arm_name}_ep8_n120",
+                label=f"{args.arm_name}_ep{ep}_n120",
                 adapter_path=adapter_path,
                 n_samples=3,
                 max_tasks=40,
@@ -332,7 +349,7 @@ def main() -> None:
             )
             ev = _finish_eval_adapter(proc_n60, file_n60, lbl)
             _log_wb_eval(arm_dir=arm_dir, arm_name=args.arm_name, epoch_idx=ep, ev=ev)
-            _finish_eval_adapter(proc_n120, file_n120, f"{args.arm_name}_ep8_n120")
+            _finish_eval_adapter(proc_n120, file_n120, f"{args.arm_name}_ep{ep}_n120")
         else:
             ev = _eval_adapter(
                 heldout_jsonl=heldout_jsonl,
@@ -344,11 +361,11 @@ def main() -> None:
                 gpu_id=train_gpu,
             )
             _log_wb_eval(arm_dir=arm_dir, arm_name=args.arm_name, epoch_idx=ep, ev=ev)
-            if ep == 8:
+            if ep in (4, 8):
                 _eval_adapter(
                     heldout_jsonl=heldout_jsonl,
                     eval_dir=eval_dir,
-                    label=f"{args.arm_name}_ep8_n120",
+                    label=f"{args.arm_name}_ep{ep}_n120",
                     adapter_path=adapter_path,
                     n_samples=3,
                     max_tasks=40,

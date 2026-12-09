@@ -42,6 +42,7 @@ from halo.rewards.rubric_adaptive import (
     update_many_rubrics,
 )
 from halo.trainers.grpo.offline.trainer import OfflineGRPOTrainer
+from scripts.training.grpo.sharded_rollouts import generate_rollouts_sharded
 
 logger = logging.getLogger(__name__)
 
@@ -665,7 +666,10 @@ def _run_train_subprocess(
                 str(epoch),
             ]
         )
-    subprocess.run(cmd, check=True)
+    env = os.environ.copy()
+    if getattr(args, "train_gpu", ""):
+        env["CUDA_VISIBLE_DEVICES"] = args.train_gpu
+    subprocess.run(cmd, check=True, env=env)
     return json.loads((epoch_dir / "train_metrics.json").read_text(encoding="utf-8"))
 
 
@@ -944,21 +948,46 @@ def run_experiment(args: argparse.Namespace) -> None:
 
         elif args.mode == "hybrid":
             # 1. Run k (1-2) probe rollouts per task with current policy.
-            probes = generate_rollouts(
-                model_name_or_path=args.model,
-                adapter_path=prev_adapter,
-                tasks=tasks,
-                num_samples=args.probe_rollouts,
-                max_new_tokens=args.max_new_tokens,
-                temperature=args.temperature,
-                top_p=args.top_p,
-                top_k=args.top_k,
-                batch_size=args.gen_batch_size,
-                seed=args.seed + epoch * 1000,
-                enable_thinking=args.enable_thinking,
-                cuda_graph_rollouts=args.cuda_graph_rollouts,
-            )
-            (epoch_dir / "probe_rollouts.json").write_text(json.dumps(probes, ensure_ascii=False), encoding="utf-8")
+            probe_file = epoch_dir / "probe_rollouts.json"
+            rollout_gpu_ids = [g.strip() for g in getattr(args, "rollout_gpus", "").split(",") if g.strip()]
+            if probe_file.exists():
+                probes = json.loads(probe_file.read_text(encoding="utf-8"))
+                logger.info("Reusing existing probe rollouts from %s", probe_file)
+            elif len(rollout_gpu_ids) > 1:
+                probes = generate_rollouts_sharded(
+                    model_name_or_path=args.model,
+                    adapter_path=prev_adapter,
+                    tasks=tasks,
+                    num_samples=args.probe_rollouts,
+                    max_new_tokens=args.max_new_tokens,
+                    temperature=args.temperature,
+                    top_p=args.top_p,
+                    top_k=args.top_k,
+                    batch_size=args.gen_batch_size,
+                    seed=args.seed + epoch * 1000,
+                    enable_thinking=args.enable_thinking,
+                    cuda_graph_rollouts=args.cuda_graph_rollouts,
+                    checkpoint_path=epoch_dir / "probe_rollouts_partial.json",
+                    gpu_ids=rollout_gpu_ids,
+                )
+                probe_file.write_text(json.dumps(probes, ensure_ascii=False), encoding="utf-8")
+            else:
+                probes = generate_rollouts(
+                    model_name_or_path=args.model,
+                    adapter_path=prev_adapter,
+                    tasks=tasks,
+                    num_samples=args.probe_rollouts,
+                    max_new_tokens=args.max_new_tokens,
+                    temperature=args.temperature,
+                    top_p=args.top_p,
+                    top_k=args.top_k,
+                    batch_size=args.gen_batch_size,
+                    seed=args.seed + epoch * 1000,
+                    enable_thinking=args.enable_thinking,
+                    cuda_graph_rollouts=args.cuda_graph_rollouts,
+                    checkpoint_path=epoch_dir / "probe_rollouts_partial.json",
+                )
+                probe_file.write_text(json.dumps(probes, ensure_ascii=False), encoding="utf-8")
 
             # 2. Ask judge to inspect probes and prune rubric items already addressed by the current policy.
             update_inputs = [
@@ -1129,6 +1158,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--top-p", type=float, default=None)
     parser.add_argument("--top-k", type=int, default=20)
     parser.add_argument("--gen-batch-size", type=int, default=16)
+    parser.add_argument("--rollout-gpus", default="", help="Optional comma-separated GPU IDs for sharded probe rollouts.")
+    parser.add_argument("--train-gpu", default="", help="Optional single GPU ID to pin train_epoch subprocesses.")
     parser.add_argument("--cuda-graph-rollouts", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--judge-model", default=DEFAULT_RUBRIC_JUDGE_MODEL)
     parser.add_argument("--judge-url", default=DEFAULT_OPENROUTER_URL)
