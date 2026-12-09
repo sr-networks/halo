@@ -27,6 +27,9 @@ PROBE_K="${PROBE_K:-2}"
 START_EP="${START_EP:-1}"
 END_EP="${END_EP:-4}"
 GEN_BATCH_SIZE="${GEN_BATCH_SIZE:-48}"
+KL_BETA="${KL_BETA:-0.005}"
+MIN_LOG_PROB="${MIN_LOG_PROB:--3.0}"
+PG_FORMULATION="${PG_FORMULATION:-reinforce}"
 EXTRA_FLAGS="${EXTRA_FLAGS:-}"
 
 DATA_DIR="${DATA_DIR:-$BASE/data_synth_120}"
@@ -35,7 +38,7 @@ SHARED_EP0="${SHARED_EP0:-$BASE/modal_adapters/shared_ep0}"
 SEED_EVAL="${SEED_EVAL:-$BASE/modal_adapters/seed_eval}"
 
 cd "$BASE/repo"
-echo "[$(date -u +%FT%TZ)] Hybrid k=$PROBE_K Arm=$ARM_NAME ep=$START_EP..$END_EP GPUs=${CUDA_VISIBLE_DEVICES:-unset} Host=$(hostname)"
+echo "[$(date -u +%FT%TZ)] Hybrid k=$PROBE_K Arm=$ARM_NAME ep=$START_EP..$END_EP kl=$KL_BETA mlp=$MIN_LOG_PROB pg=$PG_FORMULATION GPUs=${CUDA_VISIBLE_DEVICES:-unset} Host=$(hostname)"
 nvidia-smi --query-gpu=index,name,driver_version,memory.total --format=csv
 
 # shellcheck disable=SC2086
@@ -45,6 +48,9 @@ nvidia-smi --query-gpu=index,name,driver_version,memory.total --format=csv
   --start-epoch "$START_EP" \
   --end-epoch "$END_EP" \
   --gen-batch-size "$GEN_BATCH_SIZE" \
+  --kl-beta "$KL_BETA" \
+  --min-log-prob "$MIN_LOG_PROB" \
+  --policy-gradient-formulation "$PG_FORMULATION" \
   --data-dir "$DATA_DIR" \
   --work-dir "$WORK_DIR" \
   --shared-epoch0-dir "$SHARED_EP0" \

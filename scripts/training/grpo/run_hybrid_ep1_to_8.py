@@ -167,6 +167,9 @@ def main() -> None:
     p.add_argument("--shared-epoch0-dir", type=Path, required=True)
     p.add_argument("--seed-eval-dir", type=Path, default=None)
     p.add_argument("--gen-batch-size", type=int, default=48)
+    p.add_argument("--kl-beta", type=float, default=0.005)
+    p.add_argument("--min-log-prob", type=float, default=-3.0)
+    p.add_argument("--policy-gradient-formulation", choices=["prob_weighted", "reinforce"], default="reinforce")
     args = p.parse_args()
 
     visible_gpus = resolve_visible_gpus()
@@ -227,7 +230,7 @@ def main() -> None:
             "--learning-rate",
             "6.0e-5",
             "--kl-beta",
-            "0.005",
+            str(args.kl_beta),
             "--warmup-ratio",
             "0.1",
             "--max-grad-norm",
@@ -245,9 +248,9 @@ def main() -> None:
             "--loss-type",
             "dr_grpo",
             "--policy-gradient-formulation",
-            "reinforce",
+            args.policy_gradient_formulation,
             "--min-log-prob",
-            "-3.0",
+            str(args.min_log_prob),
             "--min-group-spread",
             "0.04",
             "--holistic-weight",
