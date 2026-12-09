@@ -18,6 +18,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from scripts.training.grpo.sharded_rollouts import resolve_visible_gpus
+
 logger = logging.getLogger(__name__)
 
 ABLATION_CAMPAIGN = "ablation-think-qwen3-8b-120t-off-vs-on"
@@ -25,7 +27,7 @@ MODEL_ID = "Qwen/Qwen3-8B"
 JUDGE_MODEL = "meta/muse-spark-1.3-contributor"
 
 
-def _eval_adapter(
+def _launch_eval_adapter(
     *,
     heldout_jsonl: Path,
     eval_dir: Path,
@@ -34,11 +36,12 @@ def _eval_adapter(
     n_samples: int,
     max_tasks: int = 30,
     seed: int = 42,
-) -> dict[str, Any]:
+    gpu_id: str | None = None,
+) -> tuple[subprocess.Popen[bytes] | None, Path]:
     summary_file = eval_dir / f"heldout_{label}_summary.json"
     if summary_file.exists():
         logger.info("Skipping completed eval %s", label)
-        return json.loads(summary_file.read_text(encoding="utf-8"))
+        return None, summary_file
     eval_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
         sys.executable,
@@ -73,8 +76,43 @@ def _eval_adapter(
         str(seed),
         "--enable-thinking",
     ]
-    subprocess.run(cmd, check=True)
+    env = os.environ.copy()
+    if gpu_id is not None:
+        env["CUDA_VISIBLE_DEVICES"] = gpu_id
+    logger.info("Launching eval %s on GPU %s", label, gpu_id or "default")
+    return subprocess.Popen(cmd, env=env), summary_file
+
+
+def _finish_eval_adapter(proc: subprocess.Popen[bytes] | None, summary_file: Path, label: str) -> dict[str, Any]:
+    if proc is not None:
+        rc = proc.wait()
+        if rc != 0:
+            raise RuntimeError(f"Eval subprocess for {label} exited with code {rc}")
     return json.loads(summary_file.read_text(encoding="utf-8"))
+
+
+def _eval_adapter(
+    *,
+    heldout_jsonl: Path,
+    eval_dir: Path,
+    label: str,
+    adapter_path: Path,
+    n_samples: int,
+    max_tasks: int = 30,
+    seed: int = 42,
+    gpu_id: str | None = None,
+) -> dict[str, Any]:
+    proc, summary_file = _launch_eval_adapter(
+        heldout_jsonl=heldout_jsonl,
+        eval_dir=eval_dir,
+        label=label,
+        adapter_path=adapter_path,
+        n_samples=n_samples,
+        max_tasks=max_tasks,
+        seed=seed,
+        gpu_id=gpu_id,
+    )
+    return _finish_eval_adapter(proc, summary_file, label)
 
 
 def _log_wb_eval(*, arm_dir: Path, arm_name: str, epoch_idx: int, ev: dict[str, Any]) -> None:
@@ -128,7 +166,20 @@ def main() -> None:
     p.add_argument("--work-dir", type=Path, required=True)
     p.add_argument("--shared-epoch0-dir", type=Path, required=True)
     p.add_argument("--seed-eval-dir", type=Path, default=None)
+    p.add_argument("--gen-batch-size", type=int, default=48)
     args = p.parse_args()
+
+    visible_gpus = resolve_visible_gpus()
+    train_gpu = visible_gpus[0]
+    eval_bg_gpu = visible_gpus[1] if len(visible_gpus) > 1 else None
+    logger.info(
+        "Hybrid driver %s: visible_gpus=%s train_gpu=%s eval_bg_gpu=%s gen_batch_size=%d",
+        args.arm_name,
+        visible_gpus,
+        train_gpu,
+        eval_bg_gpu,
+        args.gen_batch_size,
+    )
 
     arm_dir = args.work_dir / args.arm_name
     eval_dir = args.work_dir / "heldout_eval"
@@ -137,6 +188,7 @@ def main() -> None:
     heldout_jsonl = args.data_dir / "zjs_heldout_eval.jsonl"
 
     wb_seeded_marker = arm_dir / ".wb_base_seeded"
+    pending_bg_eval: tuple[int, str, subprocess.Popen[bytes] | None, Path] | None = None
 
     for ep in range(args.start_epoch, args.end_epoch + 1):
         cmd = [
@@ -166,7 +218,7 @@ def main() -> None:
             "--max-completion-length",
             "6208",
             "--gen-batch-size",
-            "32",
+            str(args.gen_batch_size),
             "--cuda-graph-rollouts",
             "--per-device-batch-size",
             "1",
@@ -221,7 +273,9 @@ def main() -> None:
         ]
         if args.never_prune_pitfalls:
             cmd.append("--never-prune-pitfalls")
-        subprocess.run(cmd, check=True)
+        train_env = os.environ.copy()
+        train_env["CUDA_VISIBLE_DEVICES"] = train_gpu
+        subprocess.run(cmd, check=True, env=train_env)
 
         # Once hybrid_rubric.py has created wandb_run_id.txt on ep1, seed base (-1) & shared_ep0 (0) points once.
         if not wb_seeded_marker.exists() and args.seed_eval_dir is not None:
@@ -236,26 +290,75 @@ def main() -> None:
                     )
             wb_seeded_marker.write_text("ok\n", encoding="utf-8")
 
-        adapter_path = arm_dir / f"epoch_{ep}" / "adapter"
-        ev = _eval_adapter(
-            heldout_jsonl=heldout_jsonl,
-            eval_dir=eval_dir,
-            label=f"{args.arm_name}_ep{ep}",
-            adapter_path=adapter_path,
-            n_samples=2,
-            max_tasks=30,
-        )
-        _log_wb_eval(arm_dir=arm_dir, arm_name=args.arm_name, epoch_idx=ep, ev=ev)
+        if pending_bg_eval is not None:
+            prev_ep, prev_lbl, prev_proc, prev_file = pending_bg_eval
+            prev_ev = _finish_eval_adapter(prev_proc, prev_file, prev_lbl)
+            _log_wb_eval(arm_dir=arm_dir, arm_name=args.arm_name, epoch_idx=prev_ep, ev=prev_ev)
+            pending_bg_eval = None
 
-        if ep == 8:
-            _eval_adapter(
+        adapter_path = arm_dir / f"epoch_{ep}" / "adapter"
+        lbl = f"{args.arm_name}_ep{ep}"
+        if eval_bg_gpu is not None and ep < args.end_epoch:
+            # Overlap current epoch's held-out eval on GPU 1 while next epoch runs on GPU 0.
+            proc, summary_file = _launch_eval_adapter(
+                heldout_jsonl=heldout_jsonl,
+                eval_dir=eval_dir,
+                label=lbl,
+                adapter_path=adapter_path,
+                n_samples=2,
+                max_tasks=30,
+                gpu_id=eval_bg_gpu,
+            )
+            pending_bg_eval = (ep, lbl, proc, summary_file)
+        elif eval_bg_gpu is not None and ep == 8:
+            # Run ep8 N=60 eval on GPU 0 and ep8 N=120 final eval on GPU 1 in parallel.
+            proc_n60, file_n60 = _launch_eval_adapter(
+                heldout_jsonl=heldout_jsonl,
+                eval_dir=eval_dir,
+                label=lbl,
+                adapter_path=adapter_path,
+                n_samples=2,
+                max_tasks=30,
+                gpu_id=train_gpu,
+            )
+            proc_n120, file_n120 = _launch_eval_adapter(
                 heldout_jsonl=heldout_jsonl,
                 eval_dir=eval_dir,
                 label=f"{args.arm_name}_ep8_n120",
                 adapter_path=adapter_path,
                 n_samples=3,
                 max_tasks=40,
+                gpu_id=eval_bg_gpu,
             )
+            ev = _finish_eval_adapter(proc_n60, file_n60, lbl)
+            _log_wb_eval(arm_dir=arm_dir, arm_name=args.arm_name, epoch_idx=ep, ev=ev)
+            _finish_eval_adapter(proc_n120, file_n120, f"{args.arm_name}_ep8_n120")
+        else:
+            ev = _eval_adapter(
+                heldout_jsonl=heldout_jsonl,
+                eval_dir=eval_dir,
+                label=lbl,
+                adapter_path=adapter_path,
+                n_samples=2,
+                max_tasks=30,
+                gpu_id=train_gpu,
+            )
+            _log_wb_eval(arm_dir=arm_dir, arm_name=args.arm_name, epoch_idx=ep, ev=ev)
+            if ep == 8:
+                _eval_adapter(
+                    heldout_jsonl=heldout_jsonl,
+                    eval_dir=eval_dir,
+                    label=f"{args.arm_name}_ep8_n120",
+                    adapter_path=adapter_path,
+                    n_samples=3,
+                    max_tasks=40,
+                    gpu_id=train_gpu,
+                )
+
+    if pending_bg_eval is not None:
+        prev_ep, prev_lbl, prev_proc, prev_file = pending_bg_eval
+        prev_ev = _finish_eval_adapter(prev_proc, prev_file, prev_lbl)
+        _log_wb_eval(arm_dir=arm_dir, arm_name=args.arm_name, epoch_idx=prev_ep, ev=prev_ev)
 
     logger.info("Finished %s epochs %d..%d!", args.arm_name, args.start_epoch, args.end_epoch)
 
