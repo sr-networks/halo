@@ -67,7 +67,7 @@
   "off_policy_ep4_n120": {
     "label": "off_policy_ep4_n120",
     "model": "Qwen/Qwen3-8B",
-    "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/modal_adapters/off_policy_ep4/adapter",
+    "adapter": "<cluster-base>/modal_adapters/off_policy_ep4/adapter",
     "judge_model": "meta/muse-spark-1.3-contributor",
     "num_cases": 40,
     "samples_per_case": 3,
@@ -132,7 +132,7 @@
   "standard_ep4_n120": {
     "label": "standard_ep4_n120",
     "model": "Qwen/Qwen3-8B",
-    "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/modal_adapters/standard_ep4/adapter",
+    "adapter": "<cluster-base>/modal_adapters/standard_ep4/adapter",
     "judge_model": "meta/muse-spark-1.3-contributor",
     "num_cases": 40,
     "samples_per_case": 3,

@@ -21,7 +21,7 @@
       "total_rollouts_generated": 312,
       "total_judge_calls": 664,
       "total_judge_cost_usd": 0.375363352,
-      "final_adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k1/epoch_5/adapter",
+      "final_adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k1/epoch_5/adapter",
       "epochs_history": [
         {
           "epoch": 0,
@@ -122,7 +122,7 @@
       "total_rollouts_generated": 432,
       "total_judge_calls": 600,
       "total_judge_cost_usd": 0.358166098,
-      "final_adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k2/epoch_5/adapter",
+      "final_adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k2/epoch_5/adapter",
       "epochs_history": [
         {
           "epoch": 0,
@@ -223,7 +223,7 @@
       "total_rollouts_generated": 192,
       "total_judge_calls": 192,
       "total_judge_cost_usd": 0.117328614,
-      "final_adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/off_policy/epoch_5/adapter",
+      "final_adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/off_policy/epoch_5/adapter",
       "epochs_history": [
         {
           "epoch": 0,
@@ -309,7 +309,7 @@
       "total_rollouts_generated": 1152,
       "total_judge_calls": 1152,
       "total_judge_cost_usd": 0.693846912,
-      "final_adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/standard/epoch_5/adapter",
+      "final_adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/standard/epoch_5/adapter",
       "epochs_history": [
         {
           "epoch": 0,
@@ -445,7 +445,7 @@
     "hybrid_k1_ep1": {
       "label": "hybrid_k1_ep1",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k1/epoch_1/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k1/epoch_1/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -500,7 +500,7 @@
     "hybrid_k1_ep2": {
       "label": "hybrid_k1_ep2",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k1/epoch_2/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k1/epoch_2/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -555,7 +555,7 @@
     "hybrid_k1_ep3": {
       "label": "hybrid_k1_ep3",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k1/epoch_3/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k1/epoch_3/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -610,7 +610,7 @@
     "hybrid_k1_ep4": {
       "label": "hybrid_k1_ep4",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k1/epoch_4/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k1/epoch_4/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -665,7 +665,7 @@
     "hybrid_k1": {
       "label": "hybrid_k1",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k1/epoch_5/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k1/epoch_5/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 2,
@@ -720,7 +720,7 @@
     "hybrid_k2_ep1": {
       "label": "hybrid_k2_ep1",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k2/epoch_1/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k2/epoch_1/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -775,7 +775,7 @@
     "hybrid_k2_ep2": {
       "label": "hybrid_k2_ep2",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k2/epoch_2/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k2/epoch_2/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -830,7 +830,7 @@
     "hybrid_k2_ep3": {
       "label": "hybrid_k2_ep3",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k2/epoch_3/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k2/epoch_3/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -885,7 +885,7 @@
     "hybrid_k2_ep4": {
       "label": "hybrid_k2_ep4",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k2/epoch_4/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k2/epoch_4/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -940,7 +940,7 @@
     "hybrid_k2": {
       "label": "hybrid_k2",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k2/epoch_5/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/hybrid_k2/epoch_5/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 2,
@@ -995,7 +995,7 @@
     "off_policy_ep1": {
       "label": "off_policy_ep1",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/off_policy/epoch_1/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/off_policy/epoch_1/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -1050,7 +1050,7 @@
     "off_policy_ep2": {
       "label": "off_policy_ep2",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/off_policy/epoch_2/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/off_policy/epoch_2/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -1105,7 +1105,7 @@
     "off_policy_ep3": {
       "label": "off_policy_ep3",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/off_policy/epoch_3/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/off_policy/epoch_3/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -1160,7 +1160,7 @@
     "off_policy_ep4": {
       "label": "off_policy_ep4",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/off_policy/epoch_4/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/off_policy/epoch_4/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -1215,7 +1215,7 @@
     "off_policy": {
       "label": "off_policy",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/off_policy/epoch_5/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/off_policy/epoch_5/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 2,
@@ -1270,7 +1270,7 @@
     "shared_ep0": {
       "label": "shared_ep0",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/shared_epoch0/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/shared_epoch0/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -1325,7 +1325,7 @@
     "standard_ep1": {
       "label": "standard_ep1",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/standard/epoch_1/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/standard/epoch_1/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -1380,7 +1380,7 @@
     "standard_ep2": {
       "label": "standard_ep2",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/standard/epoch_2/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/standard/epoch_2/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -1435,7 +1435,7 @@
     "standard_ep3": {
       "label": "standard_ep3",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/standard/epoch_3/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/standard/epoch_3/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -1490,7 +1490,7 @@
     "standard_ep4": {
       "label": "standard_ep4",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/standard/epoch_4/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/standard/epoch_4/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 1,
@@ -1545,7 +1545,7 @@
     "standard": {
       "label": "standard",
       "model": "Qwen/Qwen3-8B",
-      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/attn-qwen3-8b-synth-4k-6ep/standard/epoch_5/adapter",
+      "adapter": "<cluster-base>/runs/attn-qwen3-8b-synth-4k-6ep/standard/epoch_5/adapter",
       "judge_model": "meta/muse-spark-1.3-contributor",
       "num_cases": 30,
       "samples_per_case": 2,

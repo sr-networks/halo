@@ -66,3 +66,7 @@ def test_merge_fails_loud_on_count_mismatch() -> None:
             shard_records=[{"global_idx": 1, "task_idx": 0, "answer": "b"}],
             num_samples=2,
         )
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

@@ -3,7 +3,7 @@
 ## Track
 
 - Track: `ft-hf`
-- Model: `Qwen/Qwen3-1.7B`
+- Model: `Qwen/Qwen3-8B`
 - Category (optimization tracks): n/a
 - Reference row (optimization tracks): n/a
 - Best-use tracks: `modal`, `openrouter`
@@ -12,35 +12,50 @@
 
 ## What changed and why
 
-We added a rubric-adaptive hybrid on/off-policy GRPO variant on top of Halo's `OfflineGRPOTrainer` in `halo/rewards/rubric_adaptive.py` and `scripts/training/grpo/hybrid_rubric.py`, together with a Halo Modal runner (`scripts/modal/run_hybrid_grpo_modal.py`) and a held-out task-specific rubric evaluator (`scripts/eval/eval_heldout_rubric.py`). Instead of regenerating `n` on-policy rollouts every epoch, the hybrid method generates `n` rollouts once from the initial policy, runs only `k` (`k=2`) probe rollouts per epoch, asks a judge LLM (`meta/muse-spark-1.3-contributor`) to prune rubric items already addressed by the probes, and re-scores the initial rollouts on the updated rubric so training focuses on uncorrected errors.
+We built a rubric-adaptive hybrid on/off-policy GRPO workflow on top of Halo's `OfflineGRPOTrainer` in `halo/rewards/rubric_adaptive.py` and `scripts/training/grpo/hybrid_rubric.py`, along with multi-GPU sharded rollout generation (`scripts/training/grpo/sharded_rollouts.py`), held-out rubric evaluation (`scripts/eval/eval_heldout_rubric.py`), paired statistical analysis (`scripts/eval/analyze_campaign_n120.py`), and Modal/Slurm runners. Rather than regenerating full rollout pools every epoch, the workflow compares standard on-policy GRPO, off-policy GRPO, iterative multi-pass GRPO (`std_2x2_iterative`), and rubric-adaptive hybrid GRPO (`k=1` probe rollouts per epoch to prune mastered checklist items and re-score initial rollouts).
 
 ## Result
 
-Measured on 1x Modal H100 (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`), `Qwen/Qwen3-1.7B` warm-started with Halo SFT on 238 disjoint ZJS cases, then trained for 4 epochs of Halo `OfflineGRPOTrainer` (LoRA `r=32`, `lr=5e-5`, `kl_beta=0.02`, seed `42`) on 24 domain-balanced ZJS cases (`n=8`, `probe_k=2`). Evaluated on 30 disjoint held-out lockbox ZJS cases × 2 samples (`N=60`) using each case's task-specific Muse checklist (70% weighted checklist + 30% holistic score):
+Measured on `Qwen/Qwen3-8B` (thinking mode) trained with Halo `OfflineGRPOTrainer` (LoRA `r=32`, `alpha=64`, `lr=6e-5`, `kl_beta=0.005`, `advantage_method=z_norm`, `loss_type=dr_grpo`, `reinforce`, seed `42`) on 120 German legal rubric tasks (`n=6` rollouts), graded with `meta/muse-spark-1.3-contributor`.
 
-- Base SFT (`pi_0`, 0 rollouts): combined `0.0085` (checklist `0.0039`, holistic `1.92/100`)
-- Standard GRPO ep3 (`768` rollouts, `$0.531` judge): combined `0.0112` (checklist `0.0025`, holistic `3.22/100`)
-- Off-Policy GRPO ep3 (`192` rollouts, `-75%`, `$0.133` judge): combined `0.0107` (checklist `0.0033`, holistic `2.80/100`)
-- Hybrid Rubric GRPO ep2 peak (`288` rollouts): combined `0.0111` (checklist `0.0039`, holistic `2.80/100`)
-- Hybrid Rubric GRPO ep3 (`336` rollouts, `-56%`, `$0.557` judge): combined `0.0088` (checklist `0.0022`, holistic `2.40/100`)
+Primary held-out evaluation on 40 disjoint cases × 3 samples (`N=120`):
+- Base `Qwen/Qwen3-8B`: `0.1556`
+- Standard GRPO ep4: `0.2170`
+- Off-Policy GRPO ep4: `0.2300`
+
+Trajectory checkpoints on 30 held-out cases × 2 samples (`N=60`, ep1–ep6):
+- Hybrid `k=1`: `0.2020`, `0.2427`, `0.2240`, `0.2328`, `0.2206`, `0.1967`
+- Hybrid `k=1` keep-pitfalls: `0.2177`, `0.2449`, `0.2189`, `0.2150`, `0.2066`, `0.2208`
+- `std_2x2_iterative`: ep5 `0.2205`, ep6 `0.2421`
 
 ## How to reproduce
 
+Single-epoch Halo offline GRPO step (`run.command`):
 ```bash
-python scripts/training/grpo/hybrid_rubric.py --mode hybrid --model Qwen/Qwen3-1.7B \
-  --tasks-jsonl /mnt/halo/data/zjs_train_tasks.jsonl --output-dir /tmp/halo_hybrid_out \
-  --epochs 4 --num-rollouts 8 --probe-rollouts 2 --learning-rate 5e-5 --kl-beta 0.02 --report-to none
+python scripts/training/grpo/offline.py examples/grpo/offline/qwen3/offline-grpo-qwen3-8b-legal-hybrid.yaml \
+  --output_dir=/tmp/halo_qwen3_8b_grpo_out --report_to=none
 ```
 
-Runs on 1x H100 (~177 min for the full 3-arm campaign + 11-checkpoint held-out evaluation suite on Modal via `scripts/modal/run_hybrid_grpo_modal.py`).
+Multi-epoch training (`finetune.command`) and held-out evaluation (`finetune.eval_command`):
+```bash
+python scripts/training/grpo/hybrid_rubric.py --mode off_policy --model Qwen/Qwen3-8B \
+  --tasks-jsonl <train_tasks.jsonl> --output-dir /tmp/halo_qwen3_8b_grpo \
+  --epochs 5 --num-rollouts 6 --learning-rate 6e-5 --kl-beta 0.005 \
+  --advantage-method z_norm --loss-type dr_grpo --policy-gradient-formulation reinforce \
+  --enable-thinking --seed 42 --report-to none
+
+python scripts/eval/eval_heldout_rubric.py --model Qwen/Qwen3-8B \
+  --tasks-jsonl <eval_tasks.jsonl> --out-dir /tmp/halo_eval_out \
+  --label eval --samples 3 --enable-thinking --seed 42
+```
 
 ## What it builds on
 
-Nothing beyond Halo (`whitecircle/halo`) and the team's ZJS Muse rubrics and checklists.
+Halo (`whitecircle/halo`) and `Qwen/Qwen3-8B`, plus German legal rubric tasks graded via `meta/muse-spark-1.3-contributor`.
 
 ## Limits
 
-`Qwen/Qwen3-1.7B` sits near the capacity floor on closed-book German 1st Staatsexamen law (strict checklist `~0.003`, holistic `1.9–3.2/100`), so substantive `Essential`/`Important` items were rarely mastered during 4 epochs and only 14 `Pitfall` items were pruned across 24 cases (`15.08 -> 14.50` active items). Re-scoring old rollouts on nearly unchanged rubrics therefore added judge variance without strong rubric adaptation; protecting `Pitfall` items from pruning and testing a higher-baseline model/task regime are the immediate next steps.
+Pure off-policy GRPO degrades in late epochs as KL diverges from the frozen initial rollout pool. The `N=60` trajectory checkpoints (`ep1`–`ep6`) await final `N=120` evaluation (`40x3`). Public HuggingFace checkpoint/dataset repositories, the public writeup, and the X post remain to be published before setting `final_review: true`.
 
 ## Acknowledgment
 

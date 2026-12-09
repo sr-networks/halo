@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=halo-pack-3gpu
-#SBATCH --account=ehpc-aif-2026pg01-1878
+# Pass --account=<SLURM_ACCOUNT> on the sbatch CLI.
 #SBATCH --partition=common
 #SBATCH --gres=gpu:3
 #SBATCH --nodes=1
@@ -8,11 +8,11 @@
 #SBATCH --cpus-per-task=24
 #SBATCH --mem=256G
 #SBATCH --time=03:55:00
-#SBATCH --output=/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/slurm_logs/%x_%j.out
-#SBATCH --error=/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/slurm_logs/%x_%j.err
+#SBATCH --output=slurm_logs/%x_%j.out
+#SBATCH --error=slurm_logs/%x_%j.err
 
 set -euo pipefail
-BASE=/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo
+BASE="${HALO_SLURM_BASE:-$PWD}"
 SB="$BASE/repo/scripts/slurm/run_hybrid_grpo_plus.sbatch"
 LOGDIR="$BASE/slurm_logs"
 

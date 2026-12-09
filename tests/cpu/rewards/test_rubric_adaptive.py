@@ -19,8 +19,6 @@ from halo.rewards.rubric_adaptive import (
     strip_thinking,
 )
 
-pytestmark = pytest.mark.cpu
-
 SAMPLE_CHECKLIST = [
     {"category": "Essential", "text": "Prüft § 433 Abs. 1 BGB sauber."},
     {"category": "Important", "text": "Subsumiert den Sachmangel unter § 434 BGB."},
@@ -153,3 +151,7 @@ def test_parse_benger_score_sums_ten_dimensions():
     assert total == pytest.approx(50.0)
     assert len(dims) == 10
     assert meta["passed"] is True
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
