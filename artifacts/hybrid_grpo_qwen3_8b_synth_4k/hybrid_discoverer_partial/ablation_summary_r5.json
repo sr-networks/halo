@@ -1,0 +1,159 @@
+{
+  "arm": "std_2x2_ep5_to_8",
+  "rounds": [
+    5
+  ],
+  "train_history": [
+    {
+      "epoch": 5,
+      "lr": 3.54294e-05,
+      "mean_kl": 0.02706,
+      "fin_gn": 0.0271,
+      "pos_lp": -0.2601,
+      "neg_lp": -0.2599
+    },
+    {
+      "epoch": 6,
+      "lr": 3.1886460000000004e-05,
+      "mean_kl": 0.0368,
+      "fin_gn": 0.0417,
+      "pos_lp": -0.26,
+      "neg_lp": -0.2652
+    }
+  ],
+  "geometry": [
+    {
+      "epoch": 4,
+      "cum_norm": 2.857,
+      "step_norm": 2.857,
+      "coherence": 1.0,
+      "cos_prev_step": null
+    },
+    {
+      "epoch": 5,
+      "cum_norm": 2.9506,
+      "step_norm": 0.7453,
+      "coherence": 0.8191,
+      "cos_prev_step": -0.0028
+    },
+    {
+      "epoch": 6,
+      "cum_norm": 3.1608,
+      "step_norm": 0.7225,
+      "coherence": 0.7309,
+      "cos_prev_step": 0.4954
+    }
+  ],
+  "eval_results": {
+    "std_2x2_iterative_ep5": {
+      "label": "std_2x2_iterative_ep5",
+      "model": "Qwen/Qwen3-8B",
+      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/ablation-think-qwen3-8b-120t-off-vs-on/std_2x2_iterative/epoch_5/adapter",
+      "judge_model": "meta/muse-spark-1.3-contributor",
+      "num_cases": 30,
+      "samples_per_case": 2,
+      "total_answers": 60,
+      "valid_judged": 60,
+      "mean_rubric_reward": 0.22053432158203146,
+      "median_rubric_reward": 0.20990259740259742,
+      "stdev_rubric_reward": 0.18005466707067522,
+      "mean_combined_reward": 0.22053432158203146,
+      "mean_items_frac": 0.24908404461916986,
+      "mean_holistic_score": null,
+      "mean_pitfalls_hit": 0.5833333333333334,
+      "mean_words": 626.25,
+      "judge_cost_usd": 0.037009554,
+      "domain_means": {
+        "strafrecht": 0.20045070403824553,
+        "zivilrecht": 0.24061793912581736
+      },
+      "case_means": {
+        "SYN_1_StR_50_21": 0.04054054054054057,
+        "SYN_1_StR_90_21": 0.30405405405405406,
+        "SYN_2_StR_310_21": 0.08415841584158416,
+        "SYN_3_StR_192_18": 0.3279220779220779,
+        "SYN_3_StR_250_25": 0.014084507042253516,
+        "SYN_4_StR_108_22": 0.1875,
+        "SYN_4_StR_439_20": 0.46875,
+        "SYN_4_StR_69_19": 0.3643617021276595,
+        "SYN_5_StR_15_20": 0.0,
+        "SYN_5_StR_503_22": 0.13636363636363635,
+        "SYN_5_StR_535_23": 0.33984375,
+        "SYN_6_StR_336_24": 0.19583333333333333,
+        "SYN_6_StR_414_22": 0.09740259740259741,
+        "SYN_AK_13_22": 0.44594594594594594,
+        "SYN_III_ZR_186_17": 0.17578125,
+        "SYN_II_ZR_78_24": 0.09433962264150944,
+        "SYN_IV_ZB_21_23": 0.59375,
+        "SYN_IV_ZR_344_20": 0.3632075471698113,
+        "SYN_I_ZB_32_22": 0.0,
+        "SYN_I_ZR_14_23": 0.29296874999999994,
+        "SYN_StB_50_22": 0.0,
+        "SYN_VIII_ZR_416_21": 0.3483606557377049,
+        "SYN_VII_ZR_176_20": 0.2077922077922078,
+        "SYN_VI_ZR_117_18": 0.39912280701754377,
+        "SYN_VI_ZR_286_19": 0.18452380952380948,
+        "SYN_VI_ZR_339_20": 0.3991228070175439,
+        "SYN_VIa_ZR_702_21": 0.14189189189189189,
+        "SYN_VIa_ZR_750_21": 0.05952380952380951,
+        "SYN_V_ZR_68_22": 0.1953125,
+        "SYN_XII_ZB_166_21": 0.15357142857142858
+      }
+    },
+    "std_2x2_iterative_ep6": {
+      "label": "std_2x2_iterative_ep6",
+      "model": "Qwen/Qwen3-8B",
+      "adapter": "/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/runs/ablation-think-qwen3-8b-120t-off-vs-on/std_2x2_iterative/epoch_6/adapter",
+      "judge_model": "meta/muse-spark-1.3-contributor",
+      "num_cases": 30,
+      "samples_per_case": 2,
+      "total_answers": 60,
+      "valid_judged": 60,
+      "mean_rubric_reward": 0.24214823742963082,
+      "median_rubric_reward": 0.2431175595238095,
+      "stdev_rubric_reward": 0.20345663074303805,
+      "mean_combined_reward": 0.24214823742963082,
+      "mean_items_frac": 0.2806210290103105,
+      "mean_holistic_score": null,
+      "mean_pitfalls_hit": 0.6833333333333333,
+      "mean_words": 623.5833333333334,
+      "judge_cost_usd": 0.036325362,
+      "domain_means": {
+        "strafrecht": 0.2417429987457773,
+        "zivilrecht": 0.24255347611348432
+      },
+      "case_means": {
+        "SYN_1_StR_50_21": 0.10810810810810811,
+        "SYN_1_StR_90_21": 0.533783783783784,
+        "SYN_2_StR_310_21": 0.15841584158415842,
+        "SYN_3_StR_192_18": 0.36038961038961037,
+        "SYN_3_StR_250_25": 0.20422535211267606,
+        "SYN_4_StR_108_22": 0.25,
+        "SYN_4_StR_439_20": 0.584375,
+        "SYN_4_StR_69_19": 0.44680851063829785,
+        "SYN_5_StR_15_20": 0.0,
+        "SYN_5_StR_503_22": 0.039772727272727265,
+        "SYN_5_StR_535_23": 0.35546875,
+        "SYN_6_StR_336_24": 0.1625,
+        "SYN_6_StR_414_22": 0.0,
+        "SYN_AK_13_22": 0.4222972972972973,
+        "SYN_III_ZR_186_17": 0.26953124999999994,
+        "SYN_II_ZR_78_24": 0.04716981132075472,
+        "SYN_IV_ZB_21_23": 0.0,
+        "SYN_IV_ZR_344_20": 0.39622641509433965,
+        "SYN_I_ZB_32_22": 0.0,
+        "SYN_I_ZR_14_23": 0.4375,
+        "SYN_StB_50_22": 0.0,
+        "SYN_VIII_ZR_416_21": 0.4713114754098361,
+        "SYN_VII_ZR_176_20": 0.19480519480519481,
+        "SYN_VI_ZR_117_18": 0.2412280701754386,
+        "SYN_VI_ZR_286_19": 0.25297619047619047,
+        "SYN_VI_ZR_339_20": 0.5350877192982456,
+        "SYN_VIa_ZR_702_21": 0.4020270270270271,
+        "SYN_VIa_ZR_750_21": 0.041666666666666664,
+        "SYN_V_ZR_68_22": 0.02734375,
+        "SYN_XII_ZB_166_21": 0.3214285714285714
+      }
+    }
+  }
+}
