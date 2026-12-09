@@ -376,6 +376,79 @@ def score_checklist_verdicts(
     }
 
 
+def compute_soft_rubric_multipliers(
+    checklist: list[dict[str, Any]],
+    probe_verdicts: list[dict[int, float] | dict[str, float]],
+    *,
+    unmastered_weight: float = 1.5,
+    mastered_weight: float = 0.4,
+) -> list[float]:
+    """Compute per-item soft curriculum multipliers from fresh probe verdicts (Pitfalls stay pinned at 1.0)."""
+    if not probe_verdicts:
+        return [1.0 for _ in checklist]
+    multipliers: list[float] = []
+    for idx, item in enumerate(checklist):
+        if item.get("category", "Important") == "Pitfall":
+            multipliers.append(1.0)
+            continue
+        scores: list[float] = []
+        for vd in probe_verdicts:
+            if idx in vd:
+                scores.append(float(vd[idx]))
+            elif str(idx) in vd:
+                scores.append(float(vd[str(idx)]))
+            else:
+                scores.append(0.0)
+        mastery = max(0.0, min(1.0, sum(scores) / len(scores)))
+        mult = unmastered_weight - (unmastered_weight - mastered_weight) * mastery
+        multipliers.append(round(mult, 4))
+    return multipliers
+
+
+def score_checklist_verdicts_weighted(
+    verdict: dict[int, float] | dict[str, float],
+    checklist: list[dict[str, Any]],
+    multipliers: list[float] | None = None,
+) -> tuple[float, dict[str, Any]]:
+    """Compute soft-reweighted checklist reward in ``[0, 1]`` from stored per-item verdicts (zero judge cost)."""
+    if multipliers is not None and len(multipliers) != len(checklist):
+        raise ValueError(f"Expected {len(checklist)} multipliers, got {len(multipliers)}")
+    got = 0.0
+    total = 0.0
+    pitfalls = 0
+    pitfalls_hit = 0
+    for idx, item in enumerate(checklist):
+        cat = item.get("category", "Important")
+        if idx in verdict:
+            met = float(verdict[idx])
+        elif str(idx) in verdict:
+            met = float(verdict[str(idx)])
+        else:
+            met = 0.0
+        if cat == "Pitfall":
+            pitfalls += 1
+            if met < 0.5:
+                pitfalls_hit += 1
+            continue
+        scale = float(multipliers[idx]) if multipliers is not None else 1.0
+        weight = ITEM_WEIGHTS.get(cat, 0.7) * scale
+        total += weight
+        got += weight * met
+    if total <= 0.0:
+        if pitfalls > 0:
+            reward = max(0.0, 1.0 - PITFALL_PENALTY * pitfalls_hit / pitfalls)
+            return reward, {"items_frac": reward, "pitfalls_hit": pitfalls_hit, "pitfalls": pitfalls, "covered": len(verdict)}
+        return 0.0, {"items_frac": 0.0, "pitfalls_hit": 0, "pitfalls": 0, "covered": len(verdict)}
+    frac = got / total
+    reward = max(0.0, min(1.0, frac - PITFALL_PENALTY * pitfalls_hit / max(1.0, total)))
+    return reward, {
+        "items_frac": frac,
+        "pitfalls_hit": pitfalls_hit,
+        "pitfalls": pitfalls,
+        "covered": len(verdict),
+    }
+
+
 def combine_rubric_reward(
     checklist_reward: float,
     holistic_score: float | None = None,
