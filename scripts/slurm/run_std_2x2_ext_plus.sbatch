@@ -28,9 +28,11 @@ WORK_DIR="${WORK_DIR:-$BASE/runs/ablation-think-qwen3-8b-120t-off-vs-on}"
 ADAPTERS_DIR="${ADAPTERS_DIR:-$BASE/modal_adapters}"
 WANDB_RUN_ID="${WANDB_RUN_ID:-c283dfde5b6f}"
 ROUNDS="${ROUNDS:-5,7}"
+PHASE="${PHASE:-all}"
+GEN_BATCH_SIZE="${GEN_BATCH_SIZE:-48}"
 
 cd "$BASE/repo"
-echo "[$(date -u +%FT%TZ)] Task=$TASK Rounds=$ROUNDS Host=$(hostname)"
+echo "[$(date -u +%FT%TZ)] Task=$TASK Rounds=$ROUNDS Phase=$PHASE Batch=$GEN_BATCH_SIZE Host=$(hostname)"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
 
 "$VENV/bin/python" -u scripts/training/grpo/run_std_2x2_ext.py \
@@ -39,4 +41,6 @@ nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
   --work-dir "$WORK_DIR" \
   --adapters-dir "$ADAPTERS_DIR" \
   --wandb-run-id "$WANDB_RUN_ID" \
-  --rounds "$ROUNDS"
+  --rounds "$ROUNDS" \
+  --phase "$PHASE" \
+  --gen-batch-size "$GEN_BATCH_SIZE"

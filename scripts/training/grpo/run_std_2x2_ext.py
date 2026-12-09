@@ -279,6 +279,8 @@ def main() -> None:
     p.add_argument("--adapters-dir", type=Path, required=True)
     p.add_argument("--wandb-run-id", default="c283dfde5b6f")
     p.add_argument("--rounds", default="5,7", help="Comma-separated refresh rounds to run (subset of 5,7).")
+    p.add_argument("--phase", choices=["all", "rollouts", "train"], default="all")
+    p.add_argument("--gen-batch-size", type=int, default=48)
     args = p.parse_args()
 
     heldout_jsonl = args.data_dir / "zjs_heldout_eval.jsonl"
@@ -348,21 +350,29 @@ def main() -> None:
         refresh_dir.mkdir(parents=True, exist_ok=True)
         ds_path = refresh_dir / "train_dataset.jsonl"
         if not ds_path.exists():
-            rollouts = generate_rollouts(
-                model_name_or_path=MODEL_ID,
-                adapter_path=prev_adapter,
-                tasks=tasks,
-                num_samples=6,
-                max_new_tokens=6144,
-                temperature=0.6,
-                top_p=0.95,
-                top_k=20,
-                batch_size=32,
-                seed=42 + seed_bump,
-                enable_thinking=True,
-                cuda_graph_rollouts=True,
-            )
-            (refresh_dir / "rollouts.json").write_text(json.dumps(rollouts, ensure_ascii=False), encoding="utf-8")
+            if args.phase == "train":
+                raise FileNotFoundError(f"Missing rollout dataset for phase=train: {ds_path}")
+            rollouts_file = refresh_dir / "rollouts.json"
+            if rollouts_file.exists():
+                rollouts = json.loads(rollouts_file.read_text(encoding="utf-8"))
+                logger.info("Reusing existing rollouts from %s", rollouts_file)
+            else:
+                rollouts = generate_rollouts(
+                    model_name_or_path=MODEL_ID,
+                    adapter_path=prev_adapter,
+                    tasks=tasks,
+                    num_samples=6,
+                    max_new_tokens=6144,
+                    temperature=0.6,
+                    top_p=0.95,
+                    top_k=20,
+                    batch_size=args.gen_batch_size,
+                    seed=42 + seed_bump,
+                    enable_thinking=True,
+                    cuda_graph_rollouts=True,
+                    checkpoint_path=refresh_dir / "rollouts_partial.json",
+                )
+                rollouts_file.write_text(json.dumps(rollouts, ensure_ascii=False), encoding="utf-8")
             rewards, details = _score_rollout_groups(
                 tasks,
                 rollouts,
@@ -393,6 +403,9 @@ def main() -> None:
                 ),
                 encoding="utf-8",
             )
+        if args.phase == "rollouts":
+            logger.info("Finished rollouts+judge for round %d (%s)", round_start, ds_path)
+            continue
 
         for ep in (round_start, round_start + 1):
             lr = 6.0e-5 * (0.90**ep)
@@ -434,7 +447,7 @@ def main() -> None:
             eval_results[lbl] = ev
             _log_wb_eval(arm_name=arm_name, run_id=args.wandb_run_id, epoch_idx=ep, ev=ev)
 
-    if 7 in selected_rounds:
+    if 7 in selected_rounds and args.phase != "rollouts":
         eval_results["std_2x2_iterative_ep8_n120"] = _eval_adapter(
             heldout_jsonl=heldout_jsonl,
             eval_dir=eval_dir,
