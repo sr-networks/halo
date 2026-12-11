@@ -95,11 +95,26 @@ class OfflineGRPOConfig(
             "max_completion_length, a row weighing w·tokens, length-bias-free)."
         },
     )
-    policy_gradient_formulation: Literal["prob_weighted", "reinforce"] = field(
+    policy_gradient_formulation: Literal["prob_weighted", "reinforce", "ppo_clip"] = field(
         default="prob_weighted",
         metadata={
-            "help": "Per-token policy gradient: 'prob_weighted' (L = -π·A, conservative, with no importance ratio) "
-            "or 'reinforce' (L = -log π·A, unscaled, more aggressive and less stable offline)."
+            "help": "Per-token policy gradient: 'prob_weighted' (L = -π·A, conservative, with no importance ratio), "
+            "'reinforce' (L = -log π·A, unscaled, more aggressive and less stable offline), or 'ppo_clip' "
+            "(L = -min(r·A, clip(r, 1-ppo_clip_low, 1+ppo_clip_high)·A) with r = exp(log π - log π_ref), needs kl_beta > 0)."
+        },
+    )
+    ppo_clip_low: float = field(
+        default=0.2,
+        metadata={
+            "help": "Lower importance-ratio clip epsilon for policy_gradient_formulation='ppo_clip' "
+            "(in (0, 1); lower bound 1 - ppo_clip_low)."
+        },
+    )
+    ppo_clip_high: float = field(
+        default=0.28,
+        metadata={
+            "help": "Upper importance-ratio clip epsilon for policy_gradient_formulation='ppo_clip' "
+            "(> 0; upper bound 1 + ppo_clip_high)."
         },
     )
 
@@ -123,6 +138,24 @@ class OfflineGRPOConfig(
                     f"and negative values are silent no-ops."
                 )
         require_finite(owner, ge=0, why=" (0 = no KL term)", kl_beta=self.kl_beta)
+        require_finite(
+            owner,
+            gt=0,
+            lt=1,
+            why=" (lower PPO clip bound 1 - ppo_clip_low must stay in (0, 1))",
+            ppo_clip_low=self.ppo_clip_low,
+        )
+        require_finite(
+            owner,
+            gt=0,
+            why=" (upper PPO clip epsilon must be positive)",
+            ppo_clip_high=self.ppo_clip_high,
+        )
+        if self.policy_gradient_formulation == "ppo_clip" and self.kl_beta == 0.0:
+            raise ValueError(
+                f"{owner}: policy_gradient_formulation='ppo_clip' needs kl_beta > 0 so per-token reference "
+                "log-probs are computed as the importance-ratio anchor."
+            )
         # A floor at or above 0 clamps every negative-advantage token to that constant, zeroing their gradient.
         require_finite(
             owner,

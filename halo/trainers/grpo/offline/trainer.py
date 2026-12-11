@@ -461,6 +461,8 @@ class OfflineGRPOTrainer(
             if ref_logps is None
             else clamp_negative_advantage_logps(ref_logps, advantages, min_log_prob),
             ref_logps_unclamped=ref_logps,
+            ppo_clip_low=getattr(self.args, "ppo_clip_low", OfflineGRPOConfig.ppo_clip_low),
+            ppo_clip_high=getattr(self.args, "ppo_clip_high", OfflineGRPOConfig.ppo_clip_high),
         )
 
     def _record_sign_metrics(

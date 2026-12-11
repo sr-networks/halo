@@ -395,6 +395,8 @@ def train_one_halo_epoch(
     enable_thinking: bool,
     report_to: str,
     run_name: str,
+    ppo_clip_low: float = 0.2,
+    ppo_clip_high: float = 0.28,
     wandb_live: bool = False,
     wandb_entity: str = "sten-ruediger-capgemini",
     wandb_project: str = "halo-hybrid-grpo",
@@ -500,6 +502,8 @@ def train_one_halo_epoch(
         advantage_method=advantage_method,
         loss_type=loss_type,
         policy_gradient_formulation=policy_gradient_formulation,
+        ppo_clip_low=ppo_clip_low,
+        ppo_clip_high=ppo_clip_high,
         min_log_prob=min_log_prob,
         use_chunked_grpo_logprobs=True,
         drop_degenerate_groups=drop_degenerate,
@@ -631,6 +635,10 @@ def _run_train_subprocess(
         args.loss_type,
         "--policy-gradient-formulation",
         args.policy_gradient_formulation,
+        "--ppo-clip-low",
+        str(args.ppo_clip_low),
+        "--ppo-clip-high",
+        str(args.ppo_clip_high),
         "--min-log-prob",
         str(args.min_log_prob),
         "--min-group-spread",
@@ -1180,7 +1188,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-completion-length", type=int, default=4160)
     parser.add_argument("--advantage-method", default="z_norm")
     parser.add_argument("--loss-type", default="dr_grpo")
-    parser.add_argument("--policy-gradient-formulation", choices=["prob_weighted", "reinforce"], default="reinforce")
+    parser.add_argument(
+        "--policy-gradient-formulation",
+        choices=["prob_weighted", "reinforce", "ppo_clip"],
+        default="reinforce",
+    )
+    parser.add_argument("--ppo-clip-low", type=float, default=0.2)
+    parser.add_argument("--ppo-clip-high", type=float, default=0.28)
     parser.add_argument("--min-log-prob", type=float, default=-3.0)
     parser.add_argument("--min-group-spread", type=float, default=0.04)
     parser.add_argument("--seed", type=int, default=42)
@@ -1234,6 +1248,8 @@ def main() -> None:
             advantage_method=args.advantage_method,
             loss_type=args.loss_type,
             policy_gradient_formulation=args.policy_gradient_formulation,
+            ppo_clip_low=args.ppo_clip_low,
+            ppo_clip_high=args.ppo_clip_high,
             min_log_prob=args.min_log_prob,
             min_group_spread=args.min_group_spread,
             seed=args.seed,

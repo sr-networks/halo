@@ -36,12 +36,25 @@ def offline_token_objective(
     beta: float = 0.0,
     ref_logps: torch.Tensor | None = None,
     ref_logps_unclamped: torch.Tensor | None = None,
+    ppo_clip_low: float = OfflineGRPOConfig.ppo_clip_low,
+    ppo_clip_high: float = OfflineGRPOConfig.ppo_clip_high,
 ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
-    """``prob_weighted`` L = -(π·A) weights high-prob tokens more; ``reinforce`` L = -(log π·A) is uniform.
+    """``prob_weighted`` L = -(π·A) weights high-prob tokens more; ``reinforce`` L = -(log π·A) is uniform;
+    ``ppo_clip`` clips the importance ratio exp(log π - log π_ref) to ``[1 - ppo_clip_low, 1 + ppo_clip_high]``.
     ``clamp_ref_logps`` takes the detached policy log-probs, since a grad-carrying ceiling would zero the KL gradient
     on every clamped token."""
-    weights = torch.exp(token_logps) if policy_gradient_formulation == "prob_weighted" else token_logps
-    per_token_loss = -(weights * advantages.unsqueeze(1))
+    adv = advantages.unsqueeze(1)
+    if policy_gradient_formulation == "ppo_clip":
+        if ref_logps_unclamped is None:
+            raise ValueError("policy_gradient_formulation='ppo_clip' requires reference log-probs")
+        # Clamp log-ratio before exp to avoid inf * 0 = NaN on extreme outlier tokens.
+        log_ratio = (token_logps_unclamped - ref_logps_unclamped).clamp(min=-20.0, max=20.0)
+        ratio = torch.exp(log_ratio)
+        clipped_ratio = ratio.clamp(min=1.0 - ppo_clip_low, max=1.0 + ppo_clip_high)
+        per_token_loss = -torch.minimum(ratio * adv, clipped_ratio * adv)
+    else:
+        weights = torch.exp(token_logps) if policy_gradient_formulation == "prob_weighted" else token_logps
+        per_token_loss = -(weights * adv)
     sample_values = {"logps": token_logps, "logps_unclamped": token_logps_unclamped, "pg_objective": -per_token_loss}
     if beta != 0.0:
         ref_logps, _ = clamp_ref_logps(ref_logps, token_logps.detach())

@@ -169,7 +169,13 @@ def main() -> None:
     p.add_argument("--gen-batch-size", type=int, default=48)
     p.add_argument("--kl-beta", type=float, default=0.005)
     p.add_argument("--min-log-prob", type=float, default=-3.0)
-    p.add_argument("--policy-gradient-formulation", choices=["prob_weighted", "reinforce"], default="reinforce")
+    p.add_argument(
+        "--policy-gradient-formulation",
+        choices=["prob_weighted", "reinforce", "ppo_clip"],
+        default="reinforce",
+    )
+    p.add_argument("--ppo-clip-low", type=float, default=0.2)
+    p.add_argument("--ppo-clip-high", type=float, default=0.28)
     args = p.parse_args()
 
     visible_gpus = resolve_visible_gpus()
@@ -249,6 +255,10 @@ def main() -> None:
             "dr_grpo",
             "--policy-gradient-formulation",
             args.policy_gradient_formulation,
+            "--ppo-clip-low",
+            str(args.ppo_clip_low),
+            "--ppo-clip-high",
+            str(args.ppo_clip_high),
             "--min-log-prob",
             str(args.min_log_prob),
             "--min-group-spread",
