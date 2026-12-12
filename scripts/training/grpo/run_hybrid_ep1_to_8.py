@@ -167,6 +167,7 @@ def main() -> None:
     p.add_argument("--shared-epoch0-dir", type=Path, required=True)
     p.add_argument("--seed-eval-dir", type=Path, default=None)
     p.add_argument("--gen-batch-size", type=int, default=48)
+    p.add_argument("--learning-rate", type=float, default=6.0e-5)
     p.add_argument("--kl-beta", type=float, default=0.005)
     p.add_argument("--min-log-prob", type=float, default=-3.0)
     p.add_argument(
@@ -234,7 +235,7 @@ def main() -> None:
             "--grad-accum-steps",
             "24",
             "--learning-rate",
-            "6.0e-5",
+            str(args.learning_rate),
             "--kl-beta",
             str(args.kl_beta),
             "--warmup-ratio",

@@ -17,6 +17,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +51,9 @@ def _train_epoch(
     wandb_run_id: str,
     step_offset: int,
     kl_beta: float = 0.005,
+    policy_gradient_formulation: str = "reinforce",
+    ppo_clip_low: float = 0.2,
+    ppo_clip_high: float = 0.28,
     gpu_id: str | None = None,
 ) -> dict[str, Any]:
     metrics_path = epoch_dir / "train_metrics.json"
@@ -99,7 +103,11 @@ def _train_epoch(
         "--loss-type",
         "dr_grpo",
         "--policy-gradient-formulation",
-        "reinforce",
+        policy_gradient_formulation,
+        "--ppo-clip-low",
+        str(ppo_clip_low),
+        "--ppo-clip-high",
+        str(ppo_clip_high),
         "--min-log-prob",
         "-3.0",
         "--min-group-spread",
@@ -341,10 +349,21 @@ def main() -> None:
     p.add_argument("--data-dir", type=Path, required=True)
     p.add_argument("--work-dir", type=Path, required=True)
     p.add_argument("--adapters-dir", type=Path, required=True)
+    p.add_argument("--arm-name", default="std_2x2_iterative")
     p.add_argument("--wandb-run-id", default="c283dfde5b6f")
     p.add_argument("--rounds", default="5,7", help="Comma-separated refresh rounds to run (subset of 5,7).")
     p.add_argument("--phase", choices=["all", "rollouts", "train"], default="all")
     p.add_argument("--gen-batch-size", type=int, default=48)
+    p.add_argument("--learning-rate", type=float, default=6.0e-5)
+    p.add_argument("--kl-beta", type=float, default=0.005)
+    p.add_argument(
+        "--policy-gradient-formulation",
+        choices=["prob_weighted", "reinforce", "ppo_clip"],
+        default="reinforce",
+    )
+    p.add_argument("--ppo-clip-low", type=float, default=0.2)
+    p.add_argument("--ppo-clip-high", type=float, default=0.28)
+    p.add_argument("--seed-round5-dataset", type=Path, default=None)
     args = p.parse_args()
 
     visible_gpus = resolve_visible_gpus()
@@ -382,9 +401,17 @@ def main() -> None:
         logger.info("Finished eval_n120_baselines!")
         return
 
-    arm_name = "std_2x2_iterative"
+    arm_name = args.arm_name
     arm_dir = args.work_dir / arm_name
     arm_dir.mkdir(parents=True, exist_ok=True)
+    wandb_run_id = args.wandb_run_id
+    if not wandb_run_id:
+        id_file = arm_dir / "wandb_run_id.txt"
+        if id_file.exists():
+            wandb_run_id = id_file.read_text(encoding="utf-8").strip()
+        if not wandb_run_id:
+            wandb_run_id = uuid.uuid4().hex[:12]
+            id_file.write_text(f"{wandb_run_id}\n", encoding="utf-8")
     tasks = load_jsonl(args.data_dir / "zjs_train_tasks.jsonl")
     rubrics = [list(t["checklist"]) for t in tasks]
 
@@ -418,6 +445,11 @@ def main() -> None:
         refresh_dir = arm_dir / f"epoch_{round_start}"
         refresh_dir.mkdir(parents=True, exist_ok=True)
         ds_path = refresh_dir / "train_dataset.jsonl"
+        if round_start == 5 and not ds_path.exists() and args.seed_round5_dataset is not None:
+            if not args.seed_round5_dataset.exists():
+                raise FileNotFoundError(f"Missing --seed-round5-dataset: {args.seed_round5_dataset}")
+            shutil.copy2(args.seed_round5_dataset, ds_path)
+            logger.info("Seeded round-5 dataset from %s -> %s", args.seed_round5_dataset, ds_path)
         if not ds_path.exists():
             if args.phase == "train":
                 raise FileNotFoundError(f"Missing rollout dataset for phase=train: {ds_path}")
@@ -496,7 +528,7 @@ def main() -> None:
 
         pending_evals: list[tuple[int, str, subprocess.Popen[bytes] | None, Path]] = []
         for idx_in_round, ep in enumerate((round_start, round_start + 1)):
-            lr = 6.0e-5 * (0.90**ep)
+            lr = args.learning_rate * (0.90**ep)
             ep_dir = arm_dir / f"epoch_{ep}"
             tm = _train_epoch(
                 prev_adapter=prev_adapter,
@@ -506,8 +538,12 @@ def main() -> None:
                 seed=42 + ep * 97,
                 arm_name=arm_name,
                 epoch=ep,
-                wandb_run_id=args.wandb_run_id,
+                wandb_run_id=wandb_run_id,
                 step_offset=step_offset,
+                kl_beta=args.kl_beta,
+                policy_gradient_formulation=args.policy_gradient_formulation,
+                ppo_clip_low=args.ppo_clip_low,
+                ppo_clip_high=args.ppo_clip_high,
                 gpu_id=train_gpu,
             )
             step_offset += int(tm.get("global_step", 29))
@@ -524,7 +560,7 @@ def main() -> None:
                     "neg_lp": round(statistics.mean(x.get("negative/logps_mean", 0.0) for x in logs), 4) if logs else 0.0,
                 }
             )
-            lbl = f"std_2x2_iterative_ep{ep}"
+            lbl = f"{arm_name}_ep{ep}"
             if idx_in_round == 0 and eval_bg_gpu is not None:
                 # Overlap first epoch's eval on GPU 1 while second epoch trains on GPU 0.
                 proc, summary_file = _launch_eval_adapter(
@@ -560,7 +596,7 @@ def main() -> None:
                     gpu_id=train_gpu,
                 )
                 eval_results[lbl] = ev
-                _log_wb_eval(arm_name=arm_name, run_id=args.wandb_run_id, epoch_idx=ep, ev=ev)
+                _log_wb_eval(arm_name=arm_name, run_id=wandb_run_id, epoch_idx=ep, ev=ev)
 
         if round_start == 7 and args.phase != "rollouts" and eval_bg_gpu is not None:
             # Wait for ep7 background eval on GPU 1 before reusing GPU 1 for ep8 N=120 eval.
@@ -568,36 +604,38 @@ def main() -> None:
                 ep_done, lbl_done, proc_done, file_done = pending_evals.pop(0)
                 ev_done = _finish_eval_adapter(proc_done, file_done, lbl_done)
                 eval_results[lbl_done] = ev_done
-                _log_wb_eval(arm_name=arm_name, run_id=args.wandb_run_id, epoch_idx=ep_done, ev=ev_done)
+                _log_wb_eval(arm_name=arm_name, run_id=wandb_run_id, epoch_idx=ep_done, ev=ev_done)
+            n120_lbl = f"{arm_name}_ep8_n120"
             proc_n120, file_n120 = _launch_eval_adapter(
                 heldout_jsonl=heldout_jsonl,
                 eval_dir=eval_dir,
-                label="std_2x2_iterative_ep8_n120",
+                label=n120_lbl,
                 adapter_path=prev_adapter,
                 n_samples=3,
                 max_tasks=40,
                 gpu_id=eval_bg_gpu,
             )
-            pending_evals.append((-1, "std_2x2_iterative_ep8_n120", proc_n120, file_n120))
+            pending_evals.append((-1, n120_lbl, proc_n120, file_n120))
 
         for ep_done, lbl_done, proc_done, file_done in pending_evals:
             ev_done = _finish_eval_adapter(proc_done, file_done, lbl_done)
             eval_results[lbl_done] = ev_done
             if ep_done >= 0:
-                _log_wb_eval(arm_name=arm_name, run_id=args.wandb_run_id, epoch_idx=ep_done, ev=ev_done)
+                _log_wb_eval(arm_name=arm_name, run_id=wandb_run_id, epoch_idx=ep_done, ev=ev_done)
 
-    if 7 in selected_rounds and args.phase != "rollouts" and "std_2x2_iterative_ep8_n120" not in eval_results:
-        eval_results["std_2x2_iterative_ep8_n120"] = _eval_adapter(
+    n120_lbl = f"{arm_name}_ep8_n120"
+    if 7 in selected_rounds and args.phase != "rollouts" and n120_lbl not in eval_results:
+        eval_results[n120_lbl] = _eval_adapter(
             heldout_jsonl=heldout_jsonl,
             eval_dir=eval_dir,
-            label="std_2x2_iterative_ep8_n120",
+            label=n120_lbl,
             adapter_path=prev_adapter,
             n_samples=3,
             max_tasks=40,
             gpu_id=train_gpu,
         )
     summary = {
-        "arm": "std_2x2_ep5_to_8",
+        "arm": f"{arm_name}_ep5_to_8",
         "rounds": sorted(selected_rounds),
         "train_history": train_history,
         "geometry": _measure_geometry(arm_dir, geom_epochs),
