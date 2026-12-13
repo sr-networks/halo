@@ -117,7 +117,7 @@ finetune:
     - "openrouter: meta/muse-spark-1.3-contributor (rollout & held-out checklist grading)"
   eval_command: "python scripts/eval/eval_heldout_rubric.py --model Qwen/Qwen3-8B --adapter StenRuediger/qwen3-8b-german-law-halo-grpo --tasks-jsonl <eval_tasks.jsonl> --out-dir /tmp/halo_eval_out --label eval --max-tasks 40 --samples 3 --max-new-tokens 6144 --enable-thinking --seed 42"
   eval_data: "https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40"
-  post: ""              # TODO before final push: public X post URL linking the writeup
+  post: "https://x.com/StenRuediger/status/2132225369860444163"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
@@ -130,7 +130,7 @@ partner:
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
-final_review: false
+final_review: true
 trajectories: []
 builds_on: []
 writeup: "https://huggingface.co/spaces/StenRuediger/qwen3-8b-german-law-halo-grpo"
@@ -165,7 +165,7 @@ artifacts:
 agents:
   - {name: "Codex", model: "gpt-6.2-sol"}
   - {name: "Antigravity", model: "Gemini 4 Neon"}
-notes: "All 15 Qwen3-8B N=120 arms and 9 OpenRouter larger reference models are complete and verified. std_2x2_iterative ep8 reaches 0.2722 (+74.9% over Base 0.1556, paired t=+5.19 across 40 disjoint cases, 31W/1T/8L; +0.0551 over 1-pass standard ep4 at the same 3,600-rollout budget, t=+2.25, 31W/0T/9L), beating Qwen3-14B (0.2267), Qwen3-30B-A3B (0.1973, t=+2.82), Qwen3-32B (0.2150, t=+2.04), and GPT-OSS-20B (0.1398, t=+4.90), and matching Inkling-2-Mini (0.2987, t=-0.81). Compute ran on Modal (1x H200) and an academic Slurm cluster alongside OpenRouter for judging and reference model evals. Public HuggingFace checkpoint, train/eval datasets, and HF Space writeup are live; X post URL remains to be filled before setting final_review: true."
-limitations: "Evaluated on one model family (Qwen/Qwen3-8B) and one domain (German legal case analysis). Training rewards and held-out evaluations use the same judge model (meta/muse-spark-1.3-contributor), though checklists are binary case-specific legal criteria on disjoint cases and response length stays constant (658 vs 635 words). At equal rollout budget (3,600 rollouts), standard 1-pass ran 5 epochs (ep4) while std_2x2_iterative ran 9 epochs (ep8, twice as many gradient steps, with per-epoch optimizer resets). On OpenRouter, qwen4-35b-a3b and inkling-2-mini were evaluated with reasoning disabled because unconstrained reasoning exceeded the 6144-token cap. Public X post URL is pending."
+notes: "All 15 Qwen3-8B N=120 arms and 9 OpenRouter larger reference models are complete and verified. std_2x2_iterative ep8 reaches 0.2722 (+74.9% over Base 0.1556, paired t=+5.19 across 40 disjoint cases, 31W/1T/8L; +0.0551 over 1-pass standard ep4 at the same 3,600-rollout budget, t=+2.25, 31W/0T/9L), beating Qwen3-14B (0.2267), Qwen3-30B-A3B (0.1973, t=+2.82), Qwen3-32B (0.2150, t=+2.04), and GPT-OSS-20B (0.1398, t=+4.90), and matching Inkling-2-Mini (0.2987, t=-0.81). Compute ran on Modal (1x H200) and an academic Slurm cluster alongside OpenRouter for judging and reference model evals. Public HuggingFace checkpoint, train/eval datasets, HF Space writeup, and X post are all live."
+limitations: "Evaluated on one model family (Qwen/Qwen3-8B) and one domain (German legal case analysis). Training rewards and held-out evaluations use the same judge model (meta/muse-spark-1.3-contributor), though checklists are binary case-specific legal criteria on disjoint cases and response length stays constant (658 vs 635 words). At equal rollout budget (3,600 rollouts), standard 1-pass ran 5 epochs (ep4) while std_2x2_iterative ran 9 epochs (ep8, twice as many gradient steps, with per-epoch optimizer resets). On OpenRouter, qwen4-35b-a3b and inkling-2-mini were evaluated with reasoning disabled because unconstrained reasoning exceeded the 6144-token cap."
 extra:
   model: "Qwen/Qwen3-8B"

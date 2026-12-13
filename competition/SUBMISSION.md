@@ -10,6 +10,7 @@
 - Team lead: @sr-networks
 - Branch of the public fork that holds the final code: `work`
 - Writeup: https://huggingface.co/spaces/StenRuediger/qwen3-8b-german-law-halo-grpo
+- X post: https://x.com/StenRuediger/status/2132225369860444163
 - Model checkpoint: https://huggingface.co/StenRuediger/qwen3-8b-german-law-halo-grpo
 - Training dataset (120 cases): https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120
 - Held-out eval dataset (40 disjoint cases): https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40
