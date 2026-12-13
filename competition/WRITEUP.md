@@ -14,7 +14,7 @@ On 40 held-out cases, the model's average checklist score increased from **0.155
 
 ![Inkling 2 Mini scored 0.2987, Qwen3-8B with two-pass GRPO scored 0.2722, and the original instruction-tuned Qwen3-32B and Qwen3-8B scored 0.2150 and 0.1556.](assets/heldout_n120_bar_chart.png)
 
-The adapted 8B model scored higher than the instruction-tuned [Qwen3-32B](https://huggingface.co/Qwen/Qwen3-32B) on 27 of the 40 cases (0.2722 vs. 0.2150). Inkling 2 Mini, evaluated with reasoning disabled, had the higher mean at 0.2987. In that comparison, our model won 19 cases, tied one, and lost 20.
+The adapted 8B model scored higher than the instruction-tuned [Qwen3-32B](https://huggingface.co/Qwen/Qwen3-32B) on 27 of the 40 cases (0.2722 vs. 0.2150). Inkling 2 Mini, evaluated with reasoning disabled, had the higher mean at 0.2987. In that comparison, our model won 19 cases, tied one, and lost 20. The mean difference was −0.0266, with a paired 95% confidence interval from −0.0928 to +0.0397. This comparison does not establish equivalence.
 
 ## How do we grade a legal answer?
 
@@ -22,7 +22,7 @@ Suppose a student cites the right statute but never explains how it applies to t
 
 A checklist lets us separate these two skills. One item might ask whether the student identified the relevant statute. Another might ask whether the student explained how a particular fact satisfies a condition in that statute. German lawyers call this second step *Subsumtion*.
 
-Following [*Rubrics as Rewards*](https://arxiv.org/abs/2507.17746), we gave each case its own checklist. Each item received a yes or no grade. An essential item was worth one point, an important item 0.7, and an optional item 0.3. We deducted half a point for each listed mistake, divided by the total points available, and set any negative score to zero.
+Following [*Rubrics as Rewards*](https://arxiv.org/abs/2507.17746), we gave each case its own checklist. The judge awarded full, half or zero credit on each positive item. An essential item was worth one point, an important item 0.7, and an optional item 0.3. We deducted half a point for each pitfall marked below half credit, divided by the total points available, and set any negative score to zero.
 
 ## How often do we need fresh rollouts?
 
@@ -48,9 +48,9 @@ In the experiment, we held the number of generated and graded answers fixed at 3
 
 ## How we evaluated the models
 
-We held out 20 civil law cases and 20 criminal law cases. Each model generated three answers per case, giving us 120 answers per model. Muse Spark 1.3 Contributor scored each answer against a weighted checklist, with penalties for specific mistakes. We averaged the three scores for each case before comparing models. We used those 40 pairs for the two-sided paired t-tests below.
+We held out 20 civil law cases and 20 criminal law cases. Each model generated three answers per case, giving us 120 answers per model. The base and adapter each used one run at seed 42. The three samples measure variation within that run. They cannot tell us how much the result changes across seeds. Muse Spark 1.3 Contributor scored each answer against a weighted checklist, with penalties for specific mistakes. We averaged the three scores for each case before comparing models. We used those 40 pairs for the two-sided paired t-tests below.
 
-The 8B model improved in both areas. Its criminal law score rose from 0.1454 to 0.2605, and its civil law score rose from 0.1659 to 0.2839. We used these same 40 cases to compare training variants, so the score of our best run may be optimistic. The [appendix](#appendix-training-runs) lists the full results.
+The manifest separately reports the exploratory 30-case comparisons, which used one or two samples per case. We excluded them from the 40-case averages. The 8B model improved in both areas. Its criminal law score rose from 0.1454 to 0.2605, and its civil law score rose from 0.1659 to 0.2839. We used these same 40 cases to compare training variants, so the score of our best run may be optimistic. The [appendix](#appendix-training-runs) lists the full results.
 
 ### How the other models scored
 
@@ -70,37 +70,48 @@ The 8B model improved in both areas. Its criminal law score rose from 0.1454 to 
 
 Several newer models scored around 0.50. An open question is how much a newer 8B model would gain from the same training schedule.
 
-## How to run one training epoch and evaluate the published adapter
+## How to reproduce the result
+
+Use the [work branch](https://github.com/sr-networks/halo/tree/work) in the Halo 1.3.0 Hopper image. Run each command from the repository root. Each writes to a new temporary directory and prints its location. For persistent storage, pass an unused path outside the checkout with `--output-dir`.
+
+**Check the saved measurements without a GPU or credentials.** This rebuilds both task files from the archived inputs, verifies their hashes, checks all five training batches against the prompts, and recomputes both models’ scores from 240 sets of checklist marks. The shorter command in section 2 of the [manifest](https://github.com/sr-networks/halo/blob/work/competition/submission.yaml) checks just the arithmetic from either code revision. Neither check generates new answers.
 
 ```bash
-# 1. Single-epoch Halo OfflineGRPOTrainer step
-python scripts/training/grpo/offline.py \
-  examples/grpo/offline/qwen3/offline-grpo-qwen3-8b-legal-hybrid.yaml \
-  --output_dir=/tmp/halo_qwen3_8b_grpo_out --report_to=none
+python -m competition.reproduce verify
+```
 
-# 2. Evaluate the published LoRA adapter on the 40 disjoint held-out cases (N=120)
-python scripts/eval/eval_heldout_rubric.py \
-  --model Qwen/Qwen3-8B \
-  --adapter StenRuediger/qwen3-8b-german-law-halo-grpo \
-  --tasks-jsonl test.jsonl \
-  --out-dir /tmp/halo_eval_out \
-  --label eval --max-tasks 40 --samples 3 --max-new-tokens 6144 \
-  --enable-thinking --seed 42
+**Train from the starting model on one H200.** The [recipe](https://github.com/sr-networks/halo/blob/work/examples/grpo/offline/qwen3/offline-grpo-qwen3-8b-legal-hybrid.yaml) uses the five original scored batches. Epoch 0 uses the base-model answers. We generated new batches for epochs 1, 3, 5 and 7 and used each twice. Between passes we kept the adapter and reset the optimizer. Each epoch uses seed 42 plus 97 times the epoch index. The final adapter is in `epoch_8/adapter`.
+
+```bash
+python -m competition.reproduce train
+```
+
+We originally split the run across Modal and Discoverer+. This single-node command uses the same Halo epoch trainer and saved groups. It needs no intermediate checkpoint or judge key. To generate and grade new batches instead, use `train --regenerate`. That option and live evaluation require an authorized `OPENROUTER_API_KEY` and can incur charges. Fresh generations can differ with hardware, sharding and service updates.
+
+**Evaluate either model on new answers.** The default evaluation uses the published adapter. Use `--base` for the starting model or `--adapter` with a local adapter directory. Pass a different `--seed` for another draw or `--tasks-jsonl` with fresh cases in the same format as `test.jsonl`. Evaluation uses thinking mode, batches of 32, a 6,144-token generation limit, temperature 0.6, top-p 0.95 and top-k 20. The judge uses low reasoning effort and the score uses only the checklist.
+
+```bash
+python -m competition.reproduce eval --base --seed 42
+python -m competition.reproduce eval --seed 42
 ```
 
 ## Third-party models, datasets, and provenance
 
-- **Starting model.** We used the instruction-tuned Qwen/Qwen3-8B (Apache-2.0).
-- Judge model: meta/muse-spark-1.3-contributor via OpenRouter.
-- Reference models via OpenRouter: openai/gpt-oss-20b, qwen/qwen3-14b, qwen/qwen3-30b-a3b, qwen/qwen3-32b, thinkingmachines/inkling-2-mini, google/gemma-4-26b-a4b-it, google/gemma-4-31b-it, qwen/qwen4-35b-a3b, meta/muse-glimmer-30b.
-- Datasets and provenance: 120 synthetic German legal rubric training tasks across 97 Zivilrecht and 23 Strafrecht cases in [StenRuediger/german-law-rubric-grpo-train-120](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120), plus 40 disjoint held-out evaluation tasks across 20 Zivilrecht and 20 Strafrecht cases in [StenRuediger/german-law-rubric-grpo-eval-40](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40). Both splits were prepared with scripts/before_training/prepare_zjs_hybrid_data.py (--source synth) with verified zero case overlap. All 160 tasks (SYN_* IDs) are synthetic exam-style *Sachverhalte* derived from public-domain German Federal Court of Justice (Bundesgerichtshof, BGH) decisions under § 5 Abs. 1 UrhG from [juris.bundesgerichtshof.de](https://juris.bundesgerichtshof.de) and [rechtsprechung-im-internet.de](https://www.rechtsprechung-im-internet.de). Weighted binary checklists were produced using qwen3.8-27b together with meta/muse-spark-1.3-contributor (used to build, validate, and grade rubrics), then filtered to keep only tasks with at least 5 non-pitfall items and a baseline mean item pass rate of at least 0.15 so degenerate floor-zero tasks do not waste RL signal. No copyrighted ZJS exam texts are included. The zjs_ prefix in script and file names is legacy naming from the multi-source prep script.
-- Released checkpoint: [StenRuediger/qwen3-8b-german-law-halo-grpo](https://huggingface.co/StenRuediger/qwen3-8b-german-law-halo-grpo), the std_2x2_iterative epoch 8 LoRA adapter.
+We started from [Qwen/Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B/tree/b968826d9c46dd6066d109eabc6255188de91218) under Apache-2.0 and released the [epoch 8 adapter](https://huggingface.co/StenRuediger/qwen3-8b-german-law-halo-grpo/tree/7bfeeb4f77b3731ba7c167bcbe41618b64db8044). The [training snapshot](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120/tree/e20549bd48a526fcb928655659ad693dc640ba6c) contains 97 civil and 23 criminal cases plus the original rollouts. The [evaluation snapshot](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40/tree/07a6544004d2b3dfa768492ae30796e00a79fdfe) contains 20 cases in each area. There were no shared case IDs or identical normalized case texts. We have not ruled out related legal issues across the splits.
+
+Our September 2026 pipeline synthesized exercises from [published German Federal Court of Justice decisions](https://www.rechtsprechung-im-internet.de/). A local model served as `qwen3.8-27b` wrote the facts, questions, reference answers and checklists. We checked the outcomes against blind solutions. Of the 160 selected cases, 100 used local verification, 49 used OpenRouter and 11 used a local fallback for the blind solution. The judge was `meta/muse-spark-1.3-contributor`. The table above gives the nine reference model IDs. We recorded service names, but lack immutable revisions for the local generator and hosted endpoints.
+
+We estimated item difficulty from earlier Qwen3-8B responses, retained pitfalls and removed positive items passed more than half the time. We required at least five remaining positive items. We froze the test selection at a minimum mean pass rate of 0.15, then chose training cases at 0.20. The [split code](https://github.com/sr-networks/halo/blob/work/competition/legal_data.py) reproduces the exact files with `python -m competition.reproduce data`. Only the training repository supplies data to the trainer.
+
+The [synthesis code](https://github.com/sr-networks/halo/blob/work/competition/synthesize_cases.py) includes the original prompts and the item filter. To sample a new exercise from a source decision, set `LOCAL_CHAT_URL` to the local Qwen chat completions endpoint and run `python -m competition.synthesize_cases SYN_1_StR_197_24`. This is a new sample. The archived outputs and item statistics preserve the actual selection.
 
 ## Platforms used
 
-- Modal: Ran 1× H200 jobs on public.ecr.aws/whitecircle/halo:hopper-1.3.0 (scripts/modal/run_hybrid_grpo_modal.py, scripts/modal/run_causal_ablations_modal.py, scripts/eval/forensics_modal.py) for the 120-task 5-epoch standard vs. off-policy campaign, all 4 causal ablations (std_ep1_4pass, std_4batches_lr3x, off_policy_ep5_to_8, std_2x2_iterative ep0–4), LoRA-geometry forensics, and initial N=120 held-out evaluations, totaling about 15–20 H200 GPU-hours.
-- OpenRouter: Served meta/muse-spark-1.3-contributor for all checklist rubric grading during rollout scoring and 15+ N=120 held-out evaluations, around $15–20 total API usage across campaigns and ablations, plus N=120 held-out inference and grading of all 9 larger reference models for about $2.14 combined.
-- Academic Slurm cluster (H200): Ran the ep5–8 extensions (std_2x2_iterative, std_2x2_ppo_clip, and 7 static-pool hybrid stabilization arms) using the same Halo code and OpenRouter judge.
+- **Modal** ran the first five epochs of the released schedule, the standard and fixed-pool comparisons, four ablations, adapter diagnostics and initial held-out evaluations. These jobs used one H200 each in `public.ecr.aws/whitecircle/halo:hopper-1.3.0`, totaling an estimated 15–20 H200 hours.
+- **OpenRouter** served the Muse Spark checklist judge for training and held-out comparisons. We estimate $15–20 for the campaigns and ablations, plus about $2.14 for inference and grading across nine reference models.
+- **Discoverer+** provided academic H200 compute for epochs 5 through 8 and the extended ablations. These jobs used the Halo source with a CUDA 12.6 environment compatible with the cluster driver. Training used one GPU and rollout generation used up to four.
+- **Hugging Face** hosts the base model, our adapter, both datasets and this static Space. The public dataset revisions pin the files for the reproduction commands.
+- **Tinker and local inference** supplied the earlier difficulty estimates. We used a step-17 Qwen3-8B sampler on Tinker and a local Qwen judge for item-level grading. The task archive preserves the measured pass rates.
 
 ## Limitations
 

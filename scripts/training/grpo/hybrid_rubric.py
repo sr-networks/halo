@@ -902,7 +902,7 @@ def run_experiment(args: argparse.Namespace) -> None:
             continue
         logger.info("=== Mode=%s | Epoch %d/%d ===", args.mode, epoch, args.epochs - 1)
 
-        if args.mode == "standard":
+        if args.mode == "standard" and (epoch - 1) % args.refresh_every == 0:
             rollouts = generate_rollouts(
                 model_name_or_path=args.model,
                 adapter_path=prev_adapter,
@@ -943,9 +943,10 @@ def run_experiment(args: argparse.Namespace) -> None:
             mean_rubric_len = statistics.mean(len(r) for r in initial_rubrics)
             extra_summary: dict[str, Any] = {}
 
-        elif args.mode == "off_policy":
+        elif args.mode in ("standard", "off_policy"):
             ds_path = epoch_dir / "train_dataset.jsonl"
-            shutil.copyfile(epoch0_dir / "train_dataset.jsonl", ds_path)
+            source_epoch = 0 if args.mode == "off_policy" else epoch - 1
+            shutil.copyfile(run_dir / f"epoch_{source_epoch}" / "train_dataset.jsonl", ds_path)
             ds_rows = load_jsonl(ds_path)
             flat_rewards = [float(r) for row in ds_rows for r in row["rewards"]]
             new_rollouts_count = 0
@@ -1147,12 +1148,30 @@ def run_experiment(args: argparse.Namespace) -> None:
     logger.info("Finished %s run: total_rollouts=%d, judge_cost=$%.4f", args.mode, final_summary["total_rollouts_generated"], final_summary["total_judge_cost_usd"])
 
 
+def train_scored_batches(args: argparse.Namespace) -> None:
+    """Train once on the base batch, then reuse each fresh batch for the configured number of passes."""
+    previous = None
+    for epoch in range(args.epochs):
+        source = 0 if epoch == 0 else epoch - (epoch - 1) % args.refresh_every
+        directory = args.output_dir / f"epoch_{epoch}"
+        _run_train_subprocess(
+            args,
+            epoch=epoch,
+            prev_adapter=previous,
+            dataset_path=args.scored_dir / f"epoch_{source}.jsonl",
+            epoch_dir=directory,
+        )
+        previous = directory / "adapter"
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--subcommand", choices=["run", "train_epoch"], default="run")
     parser.add_argument("--mode", choices=["standard", "off_policy", "hybrid"], default="hybrid")
     parser.add_argument("--model", default="Qwen/Qwen3-1.7B")
     parser.add_argument("--tasks-jsonl", type=Path, default=None)
+    parser.add_argument("--scored-dir", type=Path, help="Pre-scored rollout groups for the standard schedule.")
+    parser.add_argument("--refresh-every", type=int, default=1, help="Passes per fresh batch after the initial pass.")
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--shared-epoch0-dir", type=Path, default=None)
     parser.add_argument("--max-tasks", type=int, default=None)
@@ -1219,7 +1238,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s", force=True)
-    args = build_parser().parse_args()
+    parser = build_parser()
+    args = parser.parse_args()
     # Apply Qwen3 vendor sampling defaults when temperature/top_p are not explicitly overridden:
     # thinking mode: temp=0.6, top_p=0.95, top_k=20; non-thinking mode: temp=0.7, top_p=0.8, top_k=20.
     if args.temperature is None:
@@ -1267,6 +1287,13 @@ def main() -> None:
         )
         return
 
+    if args.refresh_every < 1 or args.epochs < 1:
+        parser.error("--refresh-every and --epochs must be positive")
+    if args.scored_dir is not None:
+        if args.mode != "standard" or args.output_dir is None or args.tasks_jsonl is not None:
+            parser.error("--scored-dir requires --mode standard and --output-dir, without --tasks-jsonl")
+        train_scored_batches(args)
+        return
     if args.tasks_jsonl is None or args.output_dir is None:
         raise ValueError("--tasks-jsonl and --output-dir are required")
     run_experiment(args)

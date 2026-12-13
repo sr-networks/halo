@@ -34,7 +34,7 @@ partner_tracks: ["modal", "openrouter"]
 title: "Making Qwen3-8B Beat Qwen3-32B on German Law with Halo Offline GRPO"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Post-trained Qwen/Qwen3-8B (thinking mode, LoRA r=32) on 120 German legal case-analysis rubric tasks using Halo's OfflineGRPOTrainer with an iterative 2-pass periodic-refresh loop (std_2x2_iterative), adding ppo_clip importance-ratio clipping in Halo core (halo/configs/grpo_offline.py, halo/trainers/grpo/objective/offline_loss.py), rubric checklist scoring/pruning (halo/rewards/rubric_adaptive.py), and multi-GPU rollout/eval drivers. On 40 disjoint held-out cases x 3 samples (N=120), std_2x2_iterative ep8 raises rubric reward from 0.1556 to 0.2722 (+74.9%, t=+5.19, 31/40 cases), outperforming 1-pass standard on-policy GRPO (0.2170, t=+2.25) at the same 3,600-rollout budget, beating all larger Qwen3 base models (Qwen3-14B 0.2267, Qwen3-30B-A3B 0.1973, Qwen3-32B 0.2150) and GPT-OSS-20B (0.1398), and matching Inkling-2-Mini (0.2987, t=-0.81), backed by a 15-arm N=120 stability and LoRA-geometry forensics study showing why static off-policy, rubric pruning, and PPO clipping underperform."
+description: "We trained an attention LoRA for Qwen/Qwen3-8B on 120 synthetic German legal problems with Halo OfflineGRPOTrainer. Reusing each refreshed answer batch for two passes improved the held-out mean relative to the starting model and the one-pass schedule."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -47,11 +47,13 @@ base_commit: "f954f04cc568610049f7ce008da531ad5d620661"
 # We run this from a clean checkout on the public Halo image of the release base_commit is on (1.3.0 before the
 # branch moved to 1.3.1, 1.3.1 after), on a single node, and compare with what you report in section 3.
 run:
-  command: "python scripts/training/grpo/offline.py examples/grpo/offline/qwen3/offline-grpo-qwen3-8b-legal-hybrid.yaml --output_dir=/tmp/halo_qwen3_8b_grpo_out --report_to=none"
-  config: "examples/grpo/offline/qwen3/offline-grpo-qwen3-8b-legal-hybrid.yaml"
+  # This token-free command checks the saved item grades on both code revisions. Section 5 runs live model evaluation.
+  command: >-
+    python -c 'import json,statistics as s; from huggingface_hub import hf_hub_download; p=hf_hub_download("StenRuediger/german-law-rubric-grpo-eval-40","evidence/item_marks.json",repo_type="dataset",revision="07a6544004d2b3dfa768492ae30796e00a79fdfe",token=False); print({m:s.mean(max(0,sum(w*x if w else -0.5*(x<0.5) for w,x in zip(weights,marks,strict=True))/sum(weights)) for case,draw,weights,marks in rows) for m,rows in json.load(open(p)).items()})'
+  config: ""
   gpus: 1
   hardware: "H200"
-  minutes: 12
+  minutes: 0.05105
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -61,11 +63,11 @@ run:
 result:
   metric: "held-out German legal task-specific rubric reward"
   unit: "score (0-1)"
-  baseline: 0.1556
-  value: 0.2722
+  baseline: 0.15563242970178032
+  value: 0.2721826142306171
   repeats: 3
   seed: 42
-  conditions: "Qwen/Qwen3-8B (thinking mode) trained with Halo OfflineGRPOTrainer (LoRA r=32, alpha=64, lr=6e-5 with 0.9/epoch decay, kl_beta=0.005, advantage_method=z_norm, loss_type=dr_grpo, reinforce) on 120 German legal rubric tasks (n=6 rollouts per task). All reported points below are evaluated on the exact same 40 disjoint held-out cases x 3 samples (N=120, max_tokens=6144, temp=0.6, top_p=0.95) graded by meta/muse-spark-1.3-contributor (reasoning_effort=low, holistic_weight=0.0). Reference larger base models were evaluated via OpenRouter on the same 40x3 held-out set and judge (qwen4-35b-a3b and inkling-2-mini with reasoning disabled to fit the 6144-token cap)."
+  conditions: "We evaluated 40 held-out cases with three completions per case and model in one seeded generation run per side. Repeats counts the three sample positions across the 40 cases. All used seed 42, thinking enabled, 6144 new tokens, temperature 0.6, top_p 0.95, top_k 20 and batch size 32. OpenRouter meta/muse-spark-1.3-contributor graded weighted checklist items with low reasoning effort and holistic weight 0. The sample positions do not measure seed variability."
   points:
     - {label: "Base Qwen3-8B (N=120)", baseline: 0.1556, value: 0.1556}
     - {label: "std_2x2_iterative ep8 (N=120, 3600 rollouts)", baseline: 0.1556, value: 0.2722}
@@ -92,6 +94,158 @@ result:
     - {label: "Ref OpenRouter qwen/qwen4-35b-a3b no-think (N=120)", baseline: 0.1556, value: 0.4968}
     - {label: "Ref OpenRouter google/gemma-4-31b-it (N=120)", baseline: 0.1556, value: 0.5093}
     - {label: "Ref OpenRouter meta/muse-glimmer-30b (N=120)", baseline: 0.1556, value: 0.5105}
+    # Sample positions come from the same seed. Each row covers all 40 cases once.
+    - {label: "Paired sample 1 of 3 (seed 42, N=40)", baseline: 0.1538454900316307, value: 0.25034558924160694}
+    - {label: "Paired sample 2 of 3 (seed 42, N=40)", baseline: 0.1433501411273875, value: 0.2823466180328424}
+    - {label: "Paired sample 3 of 3 (seed 42, N=40)", baseline: 0.16970165794632272, value: 0.283855635417402}
+    # Exploratory results use 30 cases. Their baselines are the corresponding 60-answer campaign references.
+    - {label: "Exploratory 48t_4ep_kl015_reinf / base (N=60)", baseline: 0.09556095120589843, value: 0.09556095120589843}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / hybrid_k1_ep1 (N=30)", baseline: 0.09556095120589843, value: 0.17400165647012844}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / hybrid_k1_ep2 (N=30)", baseline: 0.09556095120589843, value: 0.17154471037217237}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / hybrid_k1 (N=60)", baseline: 0.09556095120589843, value: 0.12076815350499137}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / hybrid_k2_ep1 (N=30)", baseline: 0.09556095120589843, value: 0.1405013315147907}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / hybrid_k2_ep2 (N=30)", baseline: 0.09556095120589843, value: 0.13158664263666703}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / hybrid_k2 (N=60)", baseline: 0.09556095120589843, value: 0.14499267659834023}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / off_policy_ep1 (N=30)", baseline: 0.09556095120589843, value: 0.1251061450003109}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / off_policy_ep2 (N=30)", baseline: 0.09556095120589843, value: 0.14758664394393156}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / off_policy (N=60)", baseline: 0.09556095120589843, value: 0.12724585858696255}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / shared_ep0 (N=30)", baseline: 0.09556095120589843, value: 0.10237941818044746}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / standard_ep1 (N=30)", baseline: 0.09556095120589843, value: 0.11798805656449224}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / standard_ep2 (N=30)", baseline: 0.09556095120589843, value: 0.13611903345361032}
+    - {label: "Exploratory 48t_4ep_kl015_reinf / standard (N=60)", baseline: 0.09556095120589843, value: 0.13750461861043572}
+    - {label: "Exploratory 48t_6ep_std_vs_off / off_policy_ep4 (N=30)", baseline: 0.09556095120589843, value: 0.1827386648047026}
+    - {label: "Exploratory 48t_6ep_std_vs_off / off_policy (N=60)", baseline: 0.09556095120589843, value: 0.15230338110833486}
+    - {label: "Exploratory 48t_6ep_std_vs_off / standard_ep4 (N=30)", baseline: 0.09556095120589843, value: 0.17367741251421254}
+    - {label: "Exploratory 48t_6ep_std_vs_off / standard (N=60)", baseline: 0.09556095120589843, value: 0.21870884167217827}
+    - {label: "Exploratory 48t_8ep_std_vs_off / off_policy_ep6 (N=30)", baseline: 0.09556095120589843, value: 0.16385723183212164}
+    - {label: "Exploratory 48t_8ep_std_vs_off / off_policy (N=60)", baseline: 0.09556095120589843, value: 0.17234862663252642}
+    - {label: "Exploratory 48t_8ep_std_vs_off / standard_ep6 (N=30)", baseline: 0.09556095120589843, value: 0.1655132741405345}
+    - {label: "Exploratory 48t_8ep_std_vs_off / standard (N=60)", baseline: 0.09556095120589843, value: 0.17099515023180717}
+    - {label: "Exploratory 4ep_lr2e4 / base (N=60)", baseline: 0.09775514455584784, value: 0.09775514455584784}
+    - {label: "Exploratory 4ep_lr2e4 / hybrid_k1_ep1 (N=30)", baseline: 0.09775514455584784, value: 0.1261440971871994}
+    - {label: "Exploratory 4ep_lr2e4 / hybrid_k1_ep2 (N=30)", baseline: 0.09775514455584784, value: 0.12017836408182692}
+    - {label: "Exploratory 4ep_lr2e4 / hybrid_k1 (N=60)", baseline: 0.09775514455584784, value: 0.12610313001322693}
+    - {label: "Exploratory 4ep_lr2e4 / hybrid_k2_ep1 (N=30)", baseline: 0.09775514455584784, value: 0.15257751653145898}
+    - {label: "Exploratory 4ep_lr2e4 / hybrid_k2_ep2 (N=30)", baseline: 0.09775514455584784, value: 0.1512112176990465}
+    - {label: "Exploratory 4ep_lr2e4 / hybrid_k2 (N=60)", baseline: 0.09775514455584784, value: 0.0}
+    - {label: "Exploratory 4ep_lr2e4 / off_policy_ep1 (N=30)", baseline: 0.09775514455584784, value: 0.16097668594544712}
+    - {label: "Exploratory 4ep_lr2e4 / off_policy_ep2 (N=30)", baseline: 0.09775514455584784, value: 0.16046855448398387}
+    - {label: "Exploratory 4ep_lr2e4 / off_policy (N=60)", baseline: 0.09775514455584784, value: 0.09478986778651556}
+    - {label: "Exploratory 4ep_lr2e4 / shared_ep0 (N=30)", baseline: 0.09775514455584784, value: 0.11726514889549171}
+    - {label: "Exploratory 4ep_lr2e4 / standard_ep1 (N=30)", baseline: 0.09775514455584784, value: 0.15796861989600378}
+    - {label: "Exploratory 4ep_lr2e4 / standard_ep2 (N=30)", baseline: 0.09775514455584784, value: 0.15120424246523384}
+    - {label: "Exploratory 4ep_lr2e4 / standard (N=60)", baseline: 0.09775514455584784, value: 0.073806335844643}
+    - {label: "Exploratory 6ep_lr1e4 / base (N=60)", baseline: 0.11182507473818276, value: 0.11182507473818276}
+    - {label: "Exploratory 6ep_lr1e4 / hybrid_k1_ep1 (N=30)", baseline: 0.11182507473818276, value: 0.20158386177952162}
+    - {label: "Exploratory 6ep_lr1e4 / hybrid_k1_ep2 (N=30)", baseline: 0.11182507473818276, value: 0.12742061772688287}
+    - {label: "Exploratory 6ep_lr1e4 / hybrid_k1_ep3 (N=30)", baseline: 0.11182507473818276, value: 0.2532138128455554}
+    - {label: "Exploratory 6ep_lr1e4 / hybrid_k1_ep4 (N=30)", baseline: 0.11182507473818276, value: 0.22462921423173585}
+    - {label: "Exploratory 6ep_lr1e4 / hybrid_k1 (N=60)", baseline: 0.11182507473818276, value: 0.21094356214180784}
+    - {label: "Exploratory 6ep_lr1e4 / hybrid_k2_ep1 (N=30)", baseline: 0.11182507473818276, value: 0.17222612988302344}
+    - {label: "Exploratory 6ep_lr1e4 / hybrid_k2_ep2 (N=30)", baseline: 0.11182507473818276, value: 0.18053269959711848}
+    - {label: "Exploratory 6ep_lr1e4 / hybrid_k2_ep3 (N=30)", baseline: 0.11182507473818276, value: 0.0}
+    - {label: "Exploratory 6ep_lr1e4 / hybrid_k2 (N=60)", baseline: 0.11182507473818276, value: 0.0026041666666666665}
+    - {label: "Exploratory 6ep_lr1e4 / off_policy_ep1 (N=30)", baseline: 0.11182507473818276, value: 0.1935943531316866}
+    - {label: "Exploratory 6ep_lr1e4 / off_policy_ep2 (N=30)", baseline: 0.11182507473818276, value: 0.21313821886608084}
+    - {label: "Exploratory 6ep_lr1e4 / off_policy_ep3 (N=30)", baseline: 0.11182507473818276, value: 0.1952047103480557}
+    - {label: "Exploratory 6ep_lr1e4 / off_policy_ep4 (N=30)", baseline: 0.11182507473818276, value: 0.13737694815566753}
+    - {label: "Exploratory 6ep_lr1e4 / off_policy (N=60)", baseline: 0.11182507473818276, value: 0.23402909664594837}
+    - {label: "Exploratory 6ep_lr1e4 / shared_ep0 (N=30)", baseline: 0.11182507473818276, value: 0.15563009464147096}
+    - {label: "Exploratory 6ep_lr1e4 / standard_ep1 (N=30)", baseline: 0.11182507473818276, value: 0.13283268212746252}
+    - {label: "Exploratory 6ep_lr1e4 / standard_ep2 (N=30)", baseline: 0.11182507473818276, value: 0.15053870565598443}
+    - {label: "Exploratory 6ep_lr1e4 / standard_ep3 (N=30)", baseline: 0.11182507473818276, value: 0.13548856205762055}
+    - {label: "Exploratory 6ep_lr1e4 / standard_ep4 (N=30)", baseline: 0.11182507473818276, value: 0.16195705437220545}
+    - {label: "Exploratory 6ep_lr1e4 / standard (N=60)", baseline: 0.11182507473818276, value: 0.18040735222666074}
+    - {label: "Exploratory think_120t_5ep_std_vs_off / base (N=60)", baseline: 0.18006034828785697, value: 0.18006034828785697}
+    - {label: "Exploratory think_120t_5ep_std_vs_off / off_policy_ep1 (N=30)", baseline: 0.18006034828785697, value: 0.22496650972555582}
+    - {label: "Exploratory think_120t_5ep_std_vs_off / off_policy_ep2 (N=30)", baseline: 0.18006034828785697, value: 0.2435479313143096}
+    - {label: "Exploratory think_120t_5ep_std_vs_off / off_policy_ep3 (N=30)", baseline: 0.18006034828785697, value: 0.20391041359466602}
+    - {label: "Exploratory think_120t_5ep_std_vs_off / off_policy (N=60)", baseline: 0.18006034828785697, value: 0.2557452777430453}
+    - {label: "Exploratory think_120t_5ep_std_vs_off / shared_ep0 (N=30)", baseline: 0.18006034828785697, value: 0.1880323318707127}
+    - {label: "Exploratory think_120t_5ep_std_vs_off / standard_ep1 (N=30)", baseline: 0.18006034828785697, value: 0.18270282887202874}
+    - {label: "Exploratory think_120t_5ep_std_vs_off / standard_ep2 (N=30)", baseline: 0.18006034828785697, value: 0.18872737669553435}
+    - {label: "Exploratory think_120t_5ep_std_vs_off / standard_ep3 (N=30)", baseline: 0.18006034828785697, value: 0.196631541305812}
+    - {label: "Exploratory think_120t_5ep_std_vs_off / standard (N=60)", baseline: 0.18006034828785697, value: 0.23012570758161038}
+    - {label: "Exploratory causal / std_ep1_4pass_ep1 (N=30)", baseline: 0.18006034828785697, value: 0.1821075268341303}
+    - {label: "Exploratory causal / std_ep1_4pass_ep2 (N=30)", baseline: 0.18006034828785697, value: 0.2248931178453704}
+    - {label: "Exploratory causal / std_ep1_4pass_ep3 (N=30)", baseline: 0.18006034828785697, value: 0.2475320731400091}
+    - {label: "Exploratory causal / std_ep1_4pass (N=60)", baseline: 0.18006034828785697, value: 0.24046709988207368}
+    - {label: "Exploratory causal / std_4batches_lr3x_ep1 (N=30)", baseline: 0.18006034828785697, value: 0.15899516396142307}
+    - {label: "Exploratory causal / std_4batches_lr3x_ep2 (N=30)", baseline: 0.18006034828785697, value: 0.19306768333767696}
+    - {label: "Exploratory causal / std_4batches_lr3x_ep3 (N=30)", baseline: 0.18006034828785697, value: 0.19787358599664306}
+    - {label: "Exploratory causal / std_4batches_lr3x (N=60)", baseline: 0.18006034828785697, value: 0.22723514417958357}
+    - {label: "Exploratory causal / off_policy_ep5_to_8_ep5 (N=30)", baseline: 0.18006034828785697, value: 0.23244194910292243}
+    - {label: "Exploratory causal / off_policy_ep5_to_8_ep6 (N=30)", baseline: 0.18006034828785697, value: 0.13315093517767906}
+    - {label: "Exploratory causal / off_policy_ep5_to_8_ep7 (N=30)", baseline: 0.18006034828785697, value: 0.042489034803559256}
+    - {label: "Exploratory causal / off_policy_ep5_to_8 (N=60)", baseline: 0.18006034828785697, value: 0.03202336268848539}
+    - {label: "Exploratory causal / std_2x2_iterative_ep1 (N=30)", baseline: 0.18006034828785697, value: 0.20058281327174565}
+    - {label: "Exploratory causal / std_2x2_iterative_ep2 (N=30)", baseline: 0.18006034828785697, value: 0.18265940336042757}
+    - {label: "Exploratory causal / std_2x2_iterative_ep3 (N=30)", baseline: 0.18006034828785697, value: 0.28006461592603055}
+    - {label: "Exploratory causal / std_2x2_iterative (N=60)", baseline: 0.18006034828785697, value: 0.24481086871051014}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ep1 (N=60)", baseline: 0.18006034828785697, value: 0.20195897440416163}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ep2 (N=60)", baseline: 0.18006034828785697, value: 0.24267701235764508}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ep3 (N=60)", baseline: 0.18006034828785697, value: 0.22403758354329423}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ep4 (N=60)", baseline: 0.18006034828785697, value: 0.2328055277113621}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ep5 (N=60)", baseline: 0.18006034828785697, value: 0.22059022681261803}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ep6 (N=60)", baseline: 0.18006034828785697, value: 0.19670691393037198}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ep7 (N=60)", baseline: 0.18006034828785697, value: 0.21611347269065326}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ep8 (N=60)", baseline: 0.18006034828785697, value: 0.09601807016606917}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_keep_pitfalls_ep1 (N=60)", baseline: 0.18006034828785697, value: 0.2176631460373723}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_keep_pitfalls_ep2 (N=60)", baseline: 0.18006034828785697, value: 0.24487727602226267}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_keep_pitfalls_ep3 (N=60)", baseline: 0.18006034828785697, value: 0.2189142920134223}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_keep_pitfalls_ep4 (N=60)", baseline: 0.18006034828785697, value: 0.21496201965894698}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_keep_pitfalls_ep5 (N=60)", baseline: 0.18006034828785697, value: 0.20657760959283386}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_keep_pitfalls_ep6 (N=60)", baseline: 0.18006034828785697, value: 0.22079847238016595}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_keep_pitfalls_ep7 (N=60)", baseline: 0.18006034828785697, value: 0.08978505850514495}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_keep_pitfalls_ep8 (N=60)", baseline: 0.18006034828785697, value: 0.007413419913419914}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_minlogp1_ep1 (N=60)", baseline: 0.18006034828785697, value: 0.14613498883405535}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_minlogp1_ep2 (N=60)", baseline: 0.18006034828785697, value: 0.189535369498925}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_minlogp1_ep3 (N=60)", baseline: 0.18006034828785697, value: 0.1844334870372774}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_minlogp1_ep4 (N=60)", baseline: 0.18006034828785697, value: 0.18371955718385552}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_minlogp1_ep5 (N=60)", baseline: 0.18006034828785697, value: 0.16424647038306958}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_minlogp1_ep6 (N=60)", baseline: 0.18006034828785697, value: 0.1964003856585806}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_minlogp1_ep7 (N=60)", baseline: 0.18006034828785697, value: 0.20692304999486813}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_minlogp1_ep8 (N=60)", baseline: 0.18006034828785697, value: 0.12085799510333238}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_ep1 (N=60)", baseline: 0.18006034828785697, value: 0.15202160476299523}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_ep2 (N=60)", baseline: 0.18006034828785697, value: 0.1604517067183594}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_ep3 (N=60)", baseline: 0.18006034828785697, value: 0.15981788936199381}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_ep4 (N=60)", baseline: 0.18006034828785697, value: 0.1629732926517214}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_ep5 (N=60)", baseline: 0.18006034828785697, value: 0.18712960739204226}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_ep6 (N=60)", baseline: 0.18006034828785697, value: 0.20755378787559062}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_ep7 (N=60)", baseline: 0.18006034828785697, value: 0.19684817613014555}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_ep8 (N=60)", baseline: 0.18006034828785697, value: 0.19777816469744827}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_wide_ep1 (N=60)", baseline: 0.18006034828785697, value: 0.1668527934983696}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_wide_ep2 (N=60)", baseline: 0.18006034828785697, value: 0.1740057014649567}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_wide_ep3 (N=60)", baseline: 0.18006034828785697, value: 0.19300494203882246}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_wide_ep4 (N=60)", baseline: 0.18006034828785697, value: 0.18839398254142972}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_wide_ep5 (N=60)", baseline: 0.18006034828785697, value: 0.17274049800996094}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_wide_ep6 (N=60)", baseline: 0.18006034828785697, value: 0.1760591687727207}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_wide_ep7 (N=60)", baseline: 0.18006034828785697, value: 0.14224584095602755}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_ppo_clip_wide_ep8 (N=60)", baseline: 0.18006034828785697, value: 0.15798792568301329}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_prob_weighted_ep1 (N=60)", baseline: 0.18006034828785697, value: 0.21245518396027957}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_prob_weighted_ep2 (N=60)", baseline: 0.18006034828785697, value: 0.24577284542479927}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_prob_weighted_ep3 (N=60)", baseline: 0.18006034828785697, value: 0.21667757037333035}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_prob_weighted_ep4 (N=60)", baseline: 0.18006034828785697, value: 0.22671576995638507}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_prob_weighted_ep5 (N=60)", baseline: 0.18006034828785697, value: 0.25019283742864734}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_prob_weighted_ep6 (N=60)", baseline: 0.18006034828785697, value: 0.18971752555920562}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_prob_weighted_ep7 (N=60)", baseline: 0.18006034828785697, value: 0.176504975825239}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k1_prob_weighted_ep8 (N=60)", baseline: 0.18006034828785697, value: 0.13827697500833813}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k2_ep1 (N=60)", baseline: 0.18006034828785697, value: 0.23250504125012006}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k2_ep2 (N=60)", baseline: 0.18006034828785697, value: 0.22963747278264443}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k2_ep3 (N=60)", baseline: 0.18006034828785697, value: 0.211377720635101}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k2_ep4 (N=60)", baseline: 0.18006034828785697, value: 0.2157313908725214}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k2_ep5 (N=60)", baseline: 0.18006034828785697, value: 0.22366257560402605}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k2_ep6 (N=60)", baseline: 0.18006034828785697, value: 0.19126247392419773}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k2_ep7 (N=60)", baseline: 0.18006034828785697, value: 0.17178055106179796}
+    - {label: "Exploratory hybrid_discoverer_partial / hybrid_k2_ep8 (N=60)", baseline: 0.18006034828785697, value: 0.011665035256584553}
+    - {label: "Exploratory hybrid_discoverer_partial / std_2x2_iterative_ep5 (N=60)", baseline: 0.18006034828785697, value: 0.22053432158203146}
+    - {label: "Exploratory hybrid_discoverer_partial / std_2x2_iterative_ep6 (N=60)", baseline: 0.18006034828785697, value: 0.24214823742963082}
+    - {label: "Exploratory hybrid_discoverer_partial / std_2x2_iterative_ep7 (N=60)", baseline: 0.18006034828785697, value: 0.23434652400206482}
+    - {label: "Exploratory hybrid_discoverer_partial / std_2x2_iterative_ep8 (N=60)", baseline: 0.18006034828785697, value: 0.24961608963331594}
+    - {label: "Exploratory hybrid_discoverer_partial / std_2x2_ppo_clip_ep5 (N=60)", baseline: 0.18006034828785697, value: 0.21237969706248064}
+    - {label: "Exploratory hybrid_discoverer_partial / std_2x2_ppo_clip_ep6 (N=60)", baseline: 0.18006034828785697, value: 0.21190084595930186}
+    - {label: "Exploratory hybrid_discoverer_partial / std_2x2_ppo_clip_ep7 (N=60)", baseline: 0.18006034828785697, value: 0.15767346720655573}
+    - {label: "Exploratory hybrid_discoverer_partial / std_2x2_ppo_clip_ep8 (N=60)", baseline: 0.18006034828785697, value: 0.17002252768735718}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -109,13 +263,16 @@ optimization:
 finetune:
   checkpoint: "https://huggingface.co/StenRuediger/qwen3-8b-german-law-halo-grpo"
   recipe: "examples/grpo/offline/qwen3/offline-grpo-qwen3-8b-legal-hybrid.yaml"
-  command: "python scripts/training/grpo/run_std_2x2_ext.py --task std_2x2_ep5_to_8 --data-dir <data_dir> --work-dir /tmp/halo_qwen3_8b_grpo --adapters-dir <adapters_dir> --rounds 5,7 --phase all"
+  command: "python -m competition.reproduce train"
   dataset: "https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120"
-  dataset_code: "scripts/before_training/prepare_zjs_hybrid_data.py"
+  dataset_code: "competition/legal_data.py"
   generated_with:
-    - "qwen3.8-27b (synthetic BGH rubric checklists)"
-    - "openrouter: meta/muse-spark-1.3-contributor (rollout & held-out checklist grading)"
-  eval_command: "python scripts/eval/eval_heldout_rubric.py --model Qwen/Qwen3-8B --adapter StenRuediger/qwen3-8b-german-law-halo-grpo --tasks-jsonl <eval_tasks.jsonl> --out-dir /tmp/halo_eval_out --label eval --max-tasks 40 --samples 3 --max-new-tokens 6144 --enable-thinking --seed 42"
+    - "local: qwen3.8-27b"
+    - "tinker: Qwen/Qwen3-8B (step 17, difficulty screening)"
+    - "modal: Qwen/Qwen3-8B"
+    - "Discoverer+: Qwen/Qwen3-8B"
+    - "openrouter: meta/muse-spark-1.3-contributor"
+  eval_command: "python -m competition.reproduce eval --seed 42"
   eval_data: "https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40"
   post: "https://x.com/StenRuediger/status/2132225369860444163"
 
@@ -123,8 +280,8 @@ finetune:
 # 6. Best-use tracks                                                               (anything in partner_tracks)
 # ------------------------------------------------------------------------------------------------------------
 partner:
-  used: "Modal (1x H200 running public.ecr.aws/whitecircle/halo:hopper-1.3.0 for Qwen/Qwen3-8B 120-task GRPO campaigns, causal ablations, LoRA geometry forensics, and std_2x2_iterative ep0-4 training) and OpenRouter (meta/muse-spark-1.3-contributor for checklist rubric grading across all training pools and 15+ N=120 evaluations, plus N=120 held-out benchmarking of 9 larger reference models: Qwen3-14B/30B-A3B/32B, GPT-OSS-20B, Inkling-2-Mini, Gemma-4-26B/31B, Qwen4-35B-A3B, and Muse-Glimmer-30B)."
-  url: ""
+  used: "Modal hosted the initial training runs, ablations, diagnostics and the first five epochs of the released schedule on H200. OpenRouter served the checklist judge for training and held-out answers and nine reference models. The writeup reports estimated usage."
+  url: "https://huggingface.co/spaces/StenRuediger/qwen3-8b-german-law-halo-grpo"
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -132,40 +289,29 @@ partner:
 # ------------------------------------------------------------------------------------------------------------
 final_review: true
 trajectories: []
-builds_on: []
+builds_on:
+  - "White Circle Halo 1.3.0, whitecircle/halo@f954f04cc568610049f7ce008da531ad5d620661"
+  - "Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218 (Apache-2.0)"
+  - "Published BGH decisions at rechtsprechung-im-internet.de and our September 2026 synthetic case pipeline"
+  - "Shao et al., GRPO (arXiv:2402.03300) and Liu et al., Dr. GRPO (arXiv:2503.20783)"
+  - "Gunjal et al., Rubrics as Rewards (arXiv:2507.17746)"
+  - "Williams, REINFORCE (1992) and Hu et al., LoRA (arXiv:2106.09685)"
+  - "Clipping ablations use PPO (arXiv:1707.06347) and DAPO (arXiv:2503.14476)"
 writeup: "https://huggingface.co/spaces/StenRuediger/qwen3-8b-german-law-halo-grpo"
 artifacts:
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/n120_baselines_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/campaign_report_think_120t_5ep_std_vs_off.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/ablation_report_off_vs_on.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/forensics_off_vs_on_policy.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/ablation_summary_r7.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_std_2x2_iterative_ep8_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_std_2x2_ppo_clip_ep8_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_hybrid_k1_ep8_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_hybrid_k1_keep_pitfalls_ep8_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_hybrid_k2_ep8_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_hybrid_k1_minlogp1_ep4_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_hybrid_k1_minlogp1_ep8_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_hybrid_k1_prob_weighted_ep4_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_hybrid_k1_prob_weighted_ep8_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_hybrid_k1_ppo_clip_ep4_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_hybrid_k1_ppo_clip_ep8_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_hybrid_k1_ppo_clip_wide_ep4_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/hybrid_discoverer_partial/heldout_hybrid_k1_ppo_clip_wide_ep8_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/openrouter_ref_baselines/heldout_gpt_oss_20b_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/openrouter_ref_baselines/heldout_qwen3_30b_a3b_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/openrouter_ref_baselines/heldout_qwen3_32b_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/openrouter_ref_baselines/heldout_qwen3_14b_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/openrouter_ref_baselines/heldout_inkling2_mini_nothink_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/openrouter_ref_baselines/heldout_gemma4_26b_a4b_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/openrouter_ref_baselines/heldout_qwen4_35b_a3b_nothink_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/openrouter_ref_baselines/heldout_gemma4_31b_n120_summary.json"
-  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/openrouter_ref_baselines/heldout_muse_glimmer_30b_n120_summary.json"
+  - "artifacts/hybrid_grpo_qwen3_8b_synth_4k/"
 agents:
   - {name: "Codex", model: "gpt-6.2-sol"}
   - {name: "Antigravity", model: "Gemini 4 Neon"}
-notes: "All 15 Qwen3-8B N=120 arms and 9 OpenRouter larger reference models are complete and verified. std_2x2_iterative ep8 reaches 0.2722 (+74.9% over Base 0.1556, paired t=+5.19 across 40 disjoint cases, 31W/1T/8L; +0.0551 over 1-pass standard ep4 at the same 3,600-rollout budget, t=+2.25, 31W/0T/9L), beating Qwen3-14B (0.2267), Qwen3-30B-A3B (0.1973, t=+2.82), Qwen3-32B (0.2150, t=+2.04), and GPT-OSS-20B (0.1398, t=+4.90), and matching Inkling-2-Mini (0.2987, t=-0.81). Compute ran on Modal (1x H200) and an academic Slurm cluster alongside OpenRouter for judging and reference model evals. Public HuggingFace checkpoint, train/eval datasets, HF Space writeup, and X post are all live."
-limitations: "Evaluated on one model family (Qwen/Qwen3-8B) and one domain (German legal case analysis). Training rewards and held-out evaluations use the same judge model (meta/muse-spark-1.3-contributor), though checklists are binary case-specific legal criteria on disjoint cases and response length stays constant (658 vs 635 words). At equal rollout budget (3,600 rollouts), standard 1-pass ran 5 epochs (ep4) while std_2x2_iterative ran 9 epochs (ep8, twice as many gradient steps, with per-epoch optimizer resets). On OpenRouter, qwen4-35b-a3b and inkling-2-mini were evaluated with reasoning disabled because unconstrained reasoning exceeded the 6144-token cap."
+  - {name: "Codex", model: "gpt-6.3-astra"}
+notes: "The token-free command recomputes both means from recorded item marks. Its cached CPU time on an H200 node was 3.063 seconds at the base revision. Section 5 trains all nine epochs from five scored batches (3,600 rollouts). The original jobs used Modal and Discoverer+. Add --base to evaluate the starting model, change --seed for a new draw or pass --tasks-jsonl for fresh cases. The points include 25 full evaluations, three sample breakdowns and 147 distinct exploratory results from 188 saved summaries, deduplicated by paired case scores, answer count and reference mean."
+limitations: "One generation run per model under seed 42. The same 40 cases informed model selection. Training and evaluation share a judge. Live grading requires OPENROUTER_API_KEY and can incur charges. The arithmetic check does not run inference. Hosted model revisions can change. No independent three-seed rerun, blind robustness test or general regression suite is claimed. Agent session logs are private."
 extra:
   model: "Qwen/Qwen3-8B"
+  generator: "competition/synthesize_cases.py"
+  data_command: "python -m competition.reproduce data"
+  verify_command: "python -m competition.reproduce verify"
+  train_revision: "e20549bd48a526fcb928655659ad693dc640ba6c"
+  eval_revision: "07a6544004d2b3dfa768492ae30796e00a79fdfe"
+  adapter_revision: "7bfeeb4f77b3731ba7c167bcbe41618b64db8044"
+  paired_result: "The mean rose by 74.89%. The adapter won 31 cases, tied one and lost eight. The paired t statistic was 5.19 across cases."
