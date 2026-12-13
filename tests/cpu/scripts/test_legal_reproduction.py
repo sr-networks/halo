@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 
 import pytest
-import yaml
 
 from competition import legal_data, reproduce, synthesize_cases
 from scripts.training.grpo import hybrid_rubric
@@ -13,7 +12,8 @@ from scripts.training.grpo import hybrid_rubric
 
 def test_replay_preserves_epoch_schedule_and_adapter_chain(tmp_path, monkeypatch):
     commands = []
-    config = yaml.safe_load(reproduce.CONFIG.read_text())
+    config = reproduce.load_recipe()
+    assert config["model"] == "Qwen/Qwen3-8B"
     args = hybrid_rubric.build_parser().parse_args(
         [
             "--mode",
@@ -98,7 +98,7 @@ def test_live_eval_scores_requested_model_and_seed(tmp_path, monkeypatch, base):
 
     monkeypatch.setattr(reproduce, "launch", simulate)
     with pytest.raises(ValueError, match="Incomplete"):
-        reproduce.evaluate(tmp_path, yaml.safe_load(reproduce.CONFIG.read_text()), args)
+        reproduce.evaluate(tmp_path, reproduce.load_recipe(), args)
 
 
 def test_item_filter_preserves_pitfalls_and_boundary():
@@ -141,3 +141,7 @@ def test_paid_grading_without_credentials_stops_before_download(monkeypatch, com
     with pytest.raises(SystemExit) as exc:
         reproduce.main()
     assert exc.value.code == 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

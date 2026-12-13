@@ -33,6 +33,13 @@ ADAPTER = "StenRuediger/qwen3-8b-german-law-halo-grpo"
 ADAPTER_REVISION = "7bfeeb4f77b3731ba7c167bcbe41618b64db8044"
 
 
+def load_recipe() -> dict:
+    """Map the Halo example's model field to the hybrid trainer's CLI argument."""
+    config = yaml.safe_load(CONFIG.read_text())
+    config["model"] = config.pop("model_name_or_path")
+    return config
+
+
 def stage_batches(directory: Path, group_size: int) -> None:
     tasks = read_rows(dataset_file("train.jsonl", TRAIN_SHA256))
     directory.mkdir(parents=True, exist_ok=True)
@@ -187,7 +194,7 @@ def main() -> None:
         directory = Path(tempfile.mkdtemp(prefix="halo-law-"))
     sys.stdout.write(f"Output directory: {directory}\n")
     sys.stdout.flush()
-    config = yaml.safe_load(CONFIG.read_text())
+    config = load_recipe()
     if args.action == "data":
         rebuild_tasks(archived_cases(), directory)
     elif args.action == "verify":

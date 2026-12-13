@@ -77,3 +77,7 @@ def test_fifo_replay_pool_evicts_oldest_and_rescores_deterministically() -> None
     # new_0 hits both items -> reward 1.0; old completions hit only mastered item 0 -> 0.4 / (0.4 + 0.95)
     assert rewards[0][4] == pytest.approx(1.0)
     assert rewards[0][0] == pytest.approx(0.4 / 1.35)
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

@@ -1,6 +1,6 @@
 # Run with python -m competition.reproduce train from the repository root.
 # Each pass constructs a new Halo OfflineGRPOConfig and carries forward the LoRA weights.
-model: Qwen/Qwen3-8B
+model_name_or_path: Qwen/Qwen3-8B
 seed: 42
 epochs: 9
 refresh_every: 2
