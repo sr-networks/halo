@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=halo-hybv2-4g
-#SBATCH --account=ehpc-aif-2026pg01-1878
+# Pass --account=<SLURM_ACCOUNT> on the sbatch CLI.
 #SBATCH --partition=common
 #SBATCH --gres=gpu:4
 #SBATCH --nodes=1
@@ -8,15 +8,18 @@
 #SBATCH --cpus-per-task=32
 #SBATCH --mem=256G
 #SBATCH --time=03:55:00
-#SBATCH --output=/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/slurm_logs/%x_%j.out
-#SBATCH --error=/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo/slurm_logs/%x_%j.err
+#SBATCH --output=slurm_logs/%x_%j.out
+#SBATCH --error=slurm_logs/%x_%j.err
 
 set -euo pipefail
-source "$HOME/.config/subsumption-plus/credentials.env"
+ENV_FILE="${HALO_ENV_FILE:-.env}"
+if [ -f "$ENV_FILE" ]; then
+  source "$ENV_FILE"
+fi
 
-BASE=/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/halo_hybrid_grpo
+BASE="${HALO_SLURM_BASE:-$PWD}"
 VENV="$BASE/venv_cu126"
-export HF_HOME=/valhalla/projects/ehpc-aif-2026pg01-1878/srudiger/plus_smoke/cache/huggingface
+export HF_HOME="${HF_HOME:-$BASE/cache/huggingface}"
 export PYTHONPATH="$BASE/repo"
 export TOKENIZERS_PARALLELISM=false
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
