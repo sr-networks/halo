@@ -5,7 +5,7 @@ Attach `competition/assets/heldout_n120_bar_chart.png` (16:9, 5 headline numbers
 ## Option 1: Single Post (standard 280-char limit + attached chart)
 
 ```text
-In regulated fields like law, confidential case files often cannot leave a firm's hardware.
+In law, confidential case files often cannot leave a firm's hardware.
 
 We post-trained Qwen3-8B with Halo Offline GRPO on German law to beat the 4x larger Qwen3-32B (+75%, t=+5.19 on 40 disjoint cases x 3).
 
