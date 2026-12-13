@@ -9,6 +9,10 @@
 - Best-use tracks: `modal`, `openrouter`
 - Team lead: @sr-networks
 - Branch of the public fork that holds the final code: `work`
+- Writeup: https://huggingface.co/spaces/StenRuediger/qwen3-8b-german-law-halo-grpo
+- Model checkpoint: https://huggingface.co/StenRuediger/qwen3-8b-german-law-halo-grpo
+- Training dataset (120 cases): https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120
+- Held-out eval dataset (40 disjoint cases): https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40
 
 ## What changed and why
 
@@ -63,7 +67,7 @@ Halo (`whitecircle/halo`), `Qwen/Qwen3-8B`, and German legal case-analysis rubri
 
 ## Limits
 
-Tested on one model (`Qwen/Qwen3-8B`) and one domain (German legal case analysis). Training and eval share the same judge model (though checklists are binary case-specific items on disjoint cases and word length does not grow). At equal 3,600-rollout budget, `standard` ran 5 epochs while `std_2x2_iterative` ran 9 epochs with per-epoch optimizer resets. `qwen4-35b-a3b` and `inkling-2-mini` ran no-think on OpenRouter to fit the 6,144-token cap. Public checkpoint (`StenRuediger/qwen3-8b-german-law-halo-grpo`) and train/eval datasets (`StenRuediger/german-law-rubric-grpo-train-120`, `StenRuediger/german-law-rubric-grpo-eval-40`) are live; writeup URL and X post URL remain to be published before setting `final_review: true`.
+Tested on one model (`Qwen/Qwen3-8B`) and one domain (German legal case analysis). Training and eval share the same judge model (though checklists are binary case-specific items on disjoint cases and word length does not grow). At equal 3,600-rollout budget, `standard` ran 5 epochs while `std_2x2_iterative` ran 9 epochs with per-epoch optimizer resets. `qwen4-35b-a3b` and `inkling-2-mini` ran no-think on OpenRouter to fit the 6,144-token cap.
 
 ## Acknowledgment
 
