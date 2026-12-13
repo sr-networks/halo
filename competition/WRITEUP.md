@@ -84,8 +84,8 @@ python scripts/training/grpo/offline.py \
 # 2. Evaluate base or published LoRA adapter on the 40 disjoint held-out cases (N=120)
 python scripts/eval/eval_heldout_rubric.py \
   --model Qwen/Qwen3-8B \
-  --adapter <HF_CHECKPOINT_REPO> \
-  --tasks-jsonl <EVAL_TASKS_JSONL> \
+  --adapter StenRuediger/qwen3-8b-german-law-halo-grpo \
+  --tasks-jsonl test.jsonl \
   --out-dir /tmp/halo_eval_out \
   --label eval --max-tasks 40 --samples 3 --max-new-tokens 6144 \
   --enable-thinking --seed 42
@@ -96,12 +96,12 @@ python scripts/eval/eval_heldout_rubric.py \
 - **Base model:** `Qwen/Qwen3-8B` (Apache-2.0)
 - **Judge model:** `meta/muse-spark-1.3-contributor` via OpenRouter
 - **Reference models (OpenRouter):** `openai/gpt-oss-20b`, `qwen/qwen3-14b`, `qwen/qwen3-30b-a3b`, `qwen/qwen3-32b`, `thinkingmachines/inkling-2-mini`, `google/gemma-4-26b-a4b-it`, `google/gemma-4-31b-it`, `qwen/qwen4-35b-a3b`, `meta/muse-glimmer-30b`
-- **Datasets:** 120 German legal rubric training tasks (`<HF_TRAIN_DATASET_REPO>`) and 40 disjoint held-out evaluation tasks (`<HF_EVAL_DATASET_REPO>`), prepared with `scripts/before_training/prepare_zjs_hybrid_data.py` (verified zero case overlap)
-- **Released checkpoint:** `<HF_CHECKPOINT_REPO>` (`std_2x2_iterative` epoch 8 LoRA adapter)
+- **Datasets:** 120 German legal rubric training tasks ([`StenRuediger/german-law-rubric-grpo-train-120`](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120)) and 40 disjoint held-out evaluation tasks ([`StenRuediger/german-law-rubric-grpo-eval-40`](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40)), prepared with `scripts/before_training/prepare_zjs_hybrid_data.py` (verified zero case overlap)
+- **Released checkpoint:** [`StenRuediger/qwen3-8b-german-law-halo-grpo`](https://huggingface.co/StenRuediger/qwen3-8b-german-law-halo-grpo) (`std_2x2_iterative` epoch 8 LoRA adapter)
 
 ## Platforms used
 
-- **Modal:** Ran 1× H100 jobs on `public.ecr.aws/whitecircle/halo:hopper-1.3.0` (`scripts/modal/run_hybrid_grpo_modal.py`, `scripts/modal/run_causal_ablations_modal.py`, `scripts/eval/forensics_modal.py`) for the 120-task 5-epoch standard vs. off-policy campaign, all 4 causal ablations (`std_ep1_4pass`, `std_4batches_lr3x`, `off_policy_ep5_to_8`, `std_2x2_iterative` ep0–4), LoRA-geometry forensics, and initial N=120 held-out evaluations (~15–20 H100 GPU-hours).
+- **Modal:** Ran 1× H200 jobs on `public.ecr.aws/whitecircle/halo:hopper-1.3.0` (`scripts/modal/run_hybrid_grpo_modal.py`, `scripts/modal/run_causal_ablations_modal.py`, `scripts/eval/forensics_modal.py`) for the 120-task 5-epoch standard vs. off-policy campaign, all 4 causal ablations (`std_ep1_4pass`, `std_4batches_lr3x`, `off_policy_ep5_to_8`, `std_2x2_iterative` ep0–4), LoRA-geometry forensics, and initial N=120 held-out evaluations (~15–20 H200 GPU-hours).
 - **OpenRouter:** Served `meta/muse-spark-1.3-contributor` for all checklist rubric grading during rollout scoring and 15+ N=120 held-out evaluations (~$15–20 total API spend across campaigns and ablations), plus N=120 held-out inference and grading of all 9 larger reference models (~$2.14 total for all 9 reference benchmarks combined).
 - **Academic Slurm cluster (H200):** Ran the ep5–8 extensions (`std_2x2_iterative`, `std_2x2_ppo_clip`, and 7 static-pool hybrid stabilization arms) using the same Halo code and OpenRouter judge.
 

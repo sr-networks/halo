@@ -50,7 +50,7 @@ run:
   command: "python scripts/training/grpo/offline.py examples/grpo/offline/qwen3/offline-grpo-qwen3-8b-legal-hybrid.yaml --output_dir=/tmp/halo_qwen3_8b_grpo_out --report_to=none"
   config: "examples/grpo/offline/qwen3/offline-grpo-qwen3-8b-legal-hybrid.yaml"
   gpus: 1
-  hardware: "H100"
+  hardware: "H200"
   minutes: 12
 
 # ------------------------------------------------------------------------------------------------------------
@@ -107,22 +107,22 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # TODO before final push: public HuggingFace repo with final std_2x2_iterative ep8 LoRA adapter
+  checkpoint: "https://huggingface.co/StenRuediger/qwen3-8b-german-law-halo-grpo"
   recipe: "examples/grpo/offline/qwen3/offline-grpo-qwen3-8b-legal-hybrid.yaml"
   command: "python scripts/training/grpo/run_std_2x2_ext.py --task std_2x2_ep5_to_8 --data-dir <data_dir> --work-dir /tmp/halo_qwen3_8b_grpo --adapters-dir <adapters_dir> --rounds 5,7 --phase all"
-  dataset: ""           # TODO before final push: public HuggingFace repo with 120 training rubric tasks
+  dataset: "https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120"
   dataset_code: "scripts/before_training/prepare_zjs_hybrid_data.py"
   generated_with:
     - "openrouter: meta/muse-spark-1.3-contributor"
-  eval_command: "python scripts/eval/eval_heldout_rubric.py --model Qwen/Qwen3-8B --adapter <hf_or_local_adapter> --tasks-jsonl <eval_tasks.jsonl> --out-dir /tmp/halo_eval_out --label eval --max-tasks 40 --samples 3 --max-new-tokens 6144 --enable-thinking --seed 42"
-  eval_data: ""         # TODO before final push: public HuggingFace repo with 40 disjoint held-out eval tasks
+  eval_command: "python scripts/eval/eval_heldout_rubric.py --model Qwen/Qwen3-8B --adapter StenRuediger/qwen3-8b-german-law-halo-grpo --tasks-jsonl <eval_tasks.jsonl> --out-dir /tmp/halo_eval_out --label eval --max-tasks 40 --samples 3 --max-new-tokens 6144 --enable-thinking --seed 42"
+  eval_data: "https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40"
   post: ""              # TODO before final push: public X post URL linking the writeup
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
 # ------------------------------------------------------------------------------------------------------------
 partner:
-  used: "Modal (1x H100 running public.ecr.aws/whitecircle/halo:hopper-1.3.0 for Qwen/Qwen3-8B 120-task GRPO campaigns, causal ablations, LoRA geometry forensics, and std_2x2_iterative ep0-4 training) and OpenRouter (meta/muse-spark-1.3-contributor for checklist rubric grading across all training pools and 15+ N=120 evaluations, plus N=120 held-out benchmarking of 9 larger reference models: Qwen3-14B/30B-A3B/32B, GPT-OSS-20B, Inkling-2-Mini, Gemma-4-26B/31B, Qwen4-35B-A3B, and Muse-Glimmer-30B)."
+  used: "Modal (1x H200 running public.ecr.aws/whitecircle/halo:hopper-1.3.0 for Qwen/Qwen3-8B 120-task GRPO campaigns, causal ablations, LoRA geometry forensics, and std_2x2_iterative ep0-4 training) and OpenRouter (meta/muse-spark-1.3-contributor for checklist rubric grading across all training pools and 15+ N=120 evaluations, plus N=120 held-out benchmarking of 9 larger reference models: Qwen3-14B/30B-A3B/32B, GPT-OSS-20B, Inkling-2-Mini, Gemma-4-26B/31B, Qwen4-35B-A3B, and Muse-Glimmer-30B)."
   url: ""
   video: ""
 
@@ -164,7 +164,7 @@ artifacts:
 agents:
   - {name: "Codex", model: "gpt-6.2-sol"}
   - {name: "Antigravity", model: "Gemini 4 Neon"}
-notes: "All 15 Qwen3-8B N=120 arms and 9 OpenRouter larger reference models are complete and verified. std_2x2_iterative ep8 reaches 0.2722 (+74.9% over Base 0.1556, paired t=+5.19 across 40 disjoint cases, 31W/1T/8L; +0.0551 over 1-pass standard ep4 at the same 3,600-rollout budget, t=+2.25, 31W/0T/9L), beating Qwen3-14B (0.2267), Qwen3-30B-A3B (0.1973, t=+2.82), Qwen3-32B (0.2150, t=+2.04), and GPT-OSS-20B (0.1398, t=+4.90), and matching Inkling-2-Mini (0.2987, t=-0.81). Compute ran on Modal (1x H100) and an academic Slurm cluster alongside OpenRouter for judging and reference model evals. Public HuggingFace checkpoint/dataset uploads, writeup URL, and X post URL remain to be filled before setting final_review: true."
-limitations: "Evaluated on one model family (Qwen/Qwen3-8B) and one domain (German legal case analysis). Training rewards and held-out evaluations use the same judge model (meta/muse-spark-1.3-contributor), though checklists are binary case-specific legal criteria on disjoint cases and response length stays constant (658 vs 635 words). At equal rollout budget (3,600 rollouts), standard 1-pass ran 5 epochs (ep4) while std_2x2_iterative ran 9 epochs (ep8, twice as many gradient steps, with per-epoch optimizer resets). On OpenRouter, qwen4-35b-a3b and inkling-2-mini were evaluated with reasoning disabled because unconstrained reasoning exceeded the 6144-token cap. Public HF checkpoint/datasets, writeup, and X post are pending."
+notes: "All 15 Qwen3-8B N=120 arms and 9 OpenRouter larger reference models are complete and verified. std_2x2_iterative ep8 reaches 0.2722 (+74.9% over Base 0.1556, paired t=+5.19 across 40 disjoint cases, 31W/1T/8L; +0.0551 over 1-pass standard ep4 at the same 3,600-rollout budget, t=+2.25, 31W/0T/9L), beating Qwen3-14B (0.2267), Qwen3-30B-A3B (0.1973, t=+2.82), Qwen3-32B (0.2150, t=+2.04), and GPT-OSS-20B (0.1398, t=+4.90), and matching Inkling-2-Mini (0.2987, t=-0.81). Compute ran on Modal (1x H200) and an academic Slurm cluster alongside OpenRouter for judging and reference model evals. Public HuggingFace checkpoint and train/eval datasets are live; writeup URL and X post URL remain to be filled before setting final_review: true."
+limitations: "Evaluated on one model family (Qwen/Qwen3-8B) and one domain (German legal case analysis). Training rewards and held-out evaluations use the same judge model (meta/muse-spark-1.3-contributor), though checklists are binary case-specific legal criteria on disjoint cases and response length stays constant (658 vs 635 words). At equal rollout budget (3,600 rollouts), standard 1-pass ran 5 epochs (ep4) while std_2x2_iterative ran 9 epochs (ep8, twice as many gradient steps, with per-epoch optimizer resets). On OpenRouter, qwen4-35b-a3b and inkling-2-mini were evaluated with reasoning disabled because unconstrained reasoning exceeded the 6144-token cap. Public writeup URL and X post URL are pending."
 extra:
   model: "Qwen/Qwen3-8B"

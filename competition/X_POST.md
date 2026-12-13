@@ -20,7 +20,7 @@ Writeup, 15-arm study & code: <WRITEUP_URL>
 ```text
 Making Qwen3-8B beat Qwen3-32B on German law with Halo Offline GRPO.
 
-For the White Circle Halo Competition, we post-trained Qwen3-8B (thinking mode, LoRA r=32) on 120 German legal case-analysis tasks graded with binary legal checklists via OpenRouter (Muse Spark) and trained on Modal (H100) + Slurm.
+For the White Circle Halo Competition, we post-trained Qwen3-8B (thinking mode, LoRA r=32) on 120 German legal case-analysis tasks graded with binary legal checklists via OpenRouter (Muse Spark) and trained on Modal (H200) + Slurm.
 
 On 40 disjoint held-out cases x 3 samples (N=120), same judge, no length inflation (635 vs 658 words):
 - GPT-OSS-20B: 0.1398
