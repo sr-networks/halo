@@ -7,7 +7,7 @@ Attach `competition/assets/heldout_n120_bar_chart.png` (16:9, seven scores) as t
 ```text
 Making Qwen3-8B Beat Qwen3-32B on German Law with Halo Offline GRPO
 
-Could lawyers research on their own laptops? We trained Qwen3-8B on 120 German legal cases: its score on 40 held-out cases rose 74.9% (0.1556 to 0.2722), beating Qwen3-32B (0.2150).
+How much can we improve an 8B model with 120 German legal cases? On 40 held-out cases, our score rose 74.9% (0.1556 to 0.2722), beating Qwen3-32B (0.2150).
 
 https://huggingface.co/spaces/StenRuediger/qwen3-8b-german-law-halo-grpo
 ```
@@ -17,7 +17,7 @@ https://huggingface.co/spaces/StenRuediger/qwen3-8b-german-law-halo-grpo
 ```text
 Making Qwen3-8B Beat Qwen3-32B on German Law with Halo Offline GRPO
 
-How many times should you train a language model on the same answers?
+How much can we improve an 8-billion-parameter model with 120 synthetic German legal cases?
 
 We explored this question for the White Circle Halo Competition. We chose German law because even a research question can reveal confidential client details. Small, specialized models could help lawyers work on their own laptops.
 
