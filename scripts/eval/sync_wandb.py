@@ -11,6 +11,7 @@ import argparse
 import json
 import logging
 import math
+import os
 from pathlib import Path
 from typing import Any
 
@@ -198,7 +199,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s", force=True)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs-dir", type=Path, required=True)
-    parser.add_argument("--entity", default="sten-ruediger-capgemini")
+    parser.add_argument("--entity", default=os.environ.get("WANDB_ENTITY") or None)
     parser.add_argument("--project", default="halo-hybrid-grpo")
     parser.add_argument("--campaign", action="append", dest="campaigns", default=None)
     args = parser.parse_args()

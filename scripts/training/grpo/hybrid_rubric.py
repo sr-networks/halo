@@ -398,7 +398,7 @@ def train_one_halo_epoch(
     ppo_clip_low: float = 0.2,
     ppo_clip_high: float = 0.28,
     wandb_live: bool = False,
-    wandb_entity: str = "sten-ruediger-capgemini",
+    wandb_entity: str | None = None,
     wandb_project: str = "halo-hybrid-grpo",
     wandb_campaign: str = "",
     wandb_arm: str = "",
@@ -1202,7 +1202,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--report-to", default="none")
     parser.add_argument("--run-name", default="halo-hybrid-grpo")
     parser.add_argument("--wandb-live", action="store_true")
-    parser.add_argument("--wandb-entity", default="sten-ruediger-capgemini")
+    parser.add_argument("--wandb-entity", default=os.environ.get("WANDB_ENTITY") or None)
     parser.add_argument("--wandb-project", default="halo-hybrid-grpo")
     parser.add_argument("--wandb-campaign", default="")
     parser.add_argument("--wandb-arm", default="")

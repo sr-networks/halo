@@ -94,7 +94,7 @@ def _log_eval_to_live_wandb(
 
         ev = eval_summary.get("summary", eval_summary)
         run = wandb.init(
-            entity="sten-ruediger-capgemini",
+            entity=os.environ.get("WANDB_ENTITY") or None,
             project=os.environ.get("WANDB_PROJECT", "halo-hybrid-grpo"),
             id=run_id,
             name=f"{campaign_id}/{arm_name}",

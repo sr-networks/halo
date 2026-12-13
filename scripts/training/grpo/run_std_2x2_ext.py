@@ -262,7 +262,7 @@ def _log_wb_eval(*, arm_name: str, run_id: str, epoch_idx: int, ev: dict[str, An
     try:
         wandb = importlib.import_module("wandb")
         run = wandb.init(
-            entity="sten-ruediger-capgemini",
+            entity=os.environ.get("WANDB_ENTITY") or None,
             project=os.environ.get("WANDB_PROJECT", "halo-hybrid-grpo"),
             id=run_id,
             name=f"{ABLATION_CAMPAIGN}/{arm_name}",
