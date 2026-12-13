@@ -7,7 +7,7 @@ Attach `competition/assets/heldout_n120_bar_chart.png` (16:9, six scores) as the
 ```text
 Making Qwen3-8B Beat Qwen3-32B on German Law with Halo Offline GRPO
 
-Could lawyers research cases on their own laptops? We trained Qwen3-8B on 120 German legal cases: its score on 40 held-out cases rose 74.9% (0.1556 to 0.2722), beating Qwen3-32B (0.2150).
+Could lawyers research on their own laptops? We trained Qwen3-8B on 120 German legal cases: its score on 40 held-out cases rose 74.9% (0.1556 to 0.2722), beating Qwen3-32B (0.2150).
 
 <WRITEUP_URL>
 ```
