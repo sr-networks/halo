@@ -8,7 +8,7 @@ Base model: Qwen/Qwen3-8B (thinking mode) · Framework: Halo (whitecircle/halo, 
 
 In regulated domains like law, client case files and confidential legal reasoning often cannot leave a firm's own hardware. Frontier cloud APIs are convenient, yet many legal teams need models small enough to run locally on a private laptop. Post-training a compact 8B model for a specialized legal domain is a practical path toward that goal, provided the model closes the gap to much larger general-purpose models without inflating output length or memorising training cases.
 
-In this project, we post-trained Qwen/Qwen3-8B in thinking mode using attention-only LoRA (r = 32, alpha = 64) on 120 German legal case-analysis tasks (*Gutachtenstil* across civil and criminal law). Training used Halo's OfflineGRPOTrainer with task-specific binary checklists graded by meta/muse-spark-1.3-contributor. On 40 disjoint held-out cases with 3 samples each (N = 120, max_tokens = 6,144, temp = 0.6, top_p = 0.95), our best 8B recipe (std_2x2_iterative, epoch 8) raises held-out rubric reward from 0.1556 to **0.2722**. That is a +74.9% gain with a paired t = +5.19 across 40 cases, winning on 31 cases, tying on 1, and losing on 8. Gains hold evenly across criminal law (0.1454 to 0.2605) and civil law (0.1659 to 0.2839), while average answer length stays flat at 635 words versus 658 words for the base model.
+In this project, we post-trained Qwen/Qwen3-8B in thinking mode using attention-only LoRA on 120 German legal case-analysis tasks (*Gutachtenstil* across civil and criminal law). Training used Halo's OfflineGRPOTrainer with task-specific binary checklists graded by meta/muse-spark-1.3-contributor. On 40 disjoint held-out cases with 3 samples each (N = 120), our best 8B recipe (std_2x2_iterative, epoch 8) raises held-out rubric reward from 0.1556 to **0.2722**. That is a +74.9% gain with a paired t = +5.19 across 40 cases, winning on 31 cases, tying on 1, and losing on 8. Gains hold evenly across criminal law (0.1454 to 0.2605) and civil law (0.1659 to 0.2839), while average answer length stays flat at 635 words versus 658 words for the base model.
 
 On the same 40×3 held-out set and judge, this post-trained 8B model outperforms four larger untrained base models: openai/gpt-oss-20b at 0.1398 (t = +4.90), qwen/qwen3-30b-a3b at 0.1973 (t = +2.82), the 4× larger dense qwen/qwen3-32b at 0.2150 (t = +2.04), and qwen/qwen3-14b at 0.2267 (t = +1.48). It also reaches statistical parity with thinkingmachines/inkling-2-mini at 0.2987 (t = −0.81).
 
@@ -18,7 +18,7 @@ On the same 40×3 held-out set and judge, this post-trained 8B model outperforms
 
 Reinforcement learning with verifiable rewards works cleanly on math and code because a parser or unit test produces an exact binary score. German legal case analysis (*Gutachtenstil*) does not have a single scalar answer. A sound opinion must identify the right statutory claims, apply definitions to specific case facts (*Subsumtion*), and avoid doctrinal traps. Following Rubrics as Rewards (Gunjal et al., 2025), we score each completion against a case-specific checklist of weighted Essential, Important, Optional, and negative Pitfall criteria.
 
-The main practical bottleneck is rollout generation. In thinking mode, Qwen/Qwen3-8B outputs around 2,500 tokens of reasoning and legal prose per answer, capped at 6,144 tokens. Generating n = 6 rollouts across 120 tasks means 720 long generations and 720 LLM judge calls per epoch. That cost motivated our starting question: how should we balance rollout freshness against gradient reuse inside Halo's OfflineGRPOTrainer?
+The main practical bottleneck is rollout generation. In thinking mode, Qwen/Qwen3-8B outputs around 2,500 tokens of reasoning and legal prose per answer. Generating 6 rollouts across 120 tasks means 720 long generations and 720 LLM judge calls per epoch. That cost motivated our starting question: how should we balance rollout freshness against gradient reuse inside Halo's OfflineGRPOTrainer?
 
 To compare the main design choices inside Halo, we implemented three additions:
 
@@ -28,7 +28,7 @@ To compare the main design choices inside Halo, we implemented three additions:
 
 ## Understanding the two core mechanisms
 
-Every training arm in our study starts from the same shared epoch-0 LoRA adapter trained with LoRA r = 32, alpha = 64, learning rate 6e-5 with 0.9 per-epoch decay, kl_beta = 0.005, z-normalized advantages, Dr. GRPO loss normalization, min_log_prob = −3.0, and n = 6 rollouts per task. From epoch 1 onward, the arms test two distinct ways to use rollouts more effectively.
+Every training arm in our study starts from the same shared epoch-0 LoRA checkpoint trained with Halo's OfflineGRPOTrainer using z-normalized advantages, Dr. GRPO loss normalization, light KL regularization, and 6 rollouts per task (exact hyperparameters are listed in the model card and reproduce command below). From epoch 1 onward, the arms test two distinct ways to use rollouts more effectively.
 
 ### Rubric-adaptive pruning (hybrid_k1, hybrid_k2, hybrid_k1_keep_pitfalls)
 
