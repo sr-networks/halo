@@ -1,4 +1,4 @@
-# Submission
+# Making Qwen3-8B Beat Qwen3-32B on German Law with Halo Offline GRPO
 
 ## Track
 

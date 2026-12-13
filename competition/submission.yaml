@@ -31,7 +31,7 @@ track: "ft-hf"
 partner_tracks: ["modal", "openrouter"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Post-Training Qwen3-8B for German Legal Reasoning via Iterative 2-Pass Rubric GRPO in Halo"
+title: "Making Qwen3-8B Beat Qwen3-32B on German Law with Halo Offline GRPO"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
 description: "Post-trained Qwen/Qwen3-8B (thinking mode, LoRA r=32) on 120 German legal case-analysis rubric tasks using Halo's OfflineGRPOTrainer with an iterative 2-pass periodic-refresh loop (std_2x2_iterative), adding ppo_clip importance-ratio clipping in Halo core (halo/configs/grpo_offline.py, halo/trainers/grpo/objective/offline_loss.py), rubric checklist scoring/pruning (halo/rewards/rubric_adaptive.py), and multi-GPU rollout/eval drivers. On 40 disjoint held-out cases x 3 samples (N=120), std_2x2_iterative ep8 raises rubric reward from 0.1556 to 0.2722 (+74.9%, t=+5.19, 31/40 cases), outperforming 1-pass standard on-policy GRPO (0.2170, t=+2.25) at the same 3,600-rollout budget, beating all larger Qwen3 base models (Qwen3-14B 0.2267, Qwen3-30B-A3B 0.1973, Qwen3-32B 0.2150) and GPT-OSS-20B (0.1398), and matching Inkling-2-Mini (0.2987, t=-0.81), backed by a 15-arm N=120 stability and LoRA-geometry forensics study showing why static off-policy, rubric pruning, and PPO clipping underperform."
