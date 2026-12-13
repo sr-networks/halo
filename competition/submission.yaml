@@ -310,6 +310,7 @@ extra:
   model: "Qwen/Qwen3-8B"
   generator: "competition/synthesize_cases.py"
   data_command: "python -m competition.reproduce data"
+  three_seed_command: "python -m competition.reproduce eval --both --seeds 42 43 44"
   verify_command: "python -m competition.reproduce verify"
   train_revision: "e20549bd48a526fcb928655659ad693dc640ba6c"
   eval_revision: "07a6544004d2b3dfa768492ae30796e00a79fdfe"

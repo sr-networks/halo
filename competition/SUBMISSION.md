@@ -32,7 +32,8 @@ python -m competition.reproduce eval --seed 42
 The first command rebuilds both splits, checks all batches and rescores the saved grades.
 The manifest’s shorter `run.command` checks the arithmetic on either code revision.
 Training starts from public weights and uses the original scored batches on one H200.
-Only the two live evaluation commands require `OPENROUTER_API_KEY` and incur judge usage.
+For a fresh paired comparison, run `python -m competition.reproduce eval --both --seeds 42 43 44`.
+All live evaluations require `OPENROUTER_API_KEY` and incur judge usage.
 The [manifest](submission.yaml) lists the model, datasets and reused work, including
 Dr. GRPO, Rubrics as Rewards and our earlier synthesis from published BGH decisions.
 

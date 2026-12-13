@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import os
 import shutil
 import statistics
@@ -139,9 +140,9 @@ def evaluate(directory: Path, config: dict, args: argparse.Namespace) -> None:
             "holistic_weight",
         )
     }
-    label = "base" if args.base else "adapter"
-    if not args.base:
-        settings["adapter"] = (
+    labels = ("base", "adapter") if args.both else ("base" if args.base else "adapter",)
+    if "adapter" in labels:
+        adapter = (
             args.adapter.resolve()
             if args.adapter
             else snapshot_download(
@@ -151,19 +152,44 @@ def evaluate(directory: Path, config: dict, args: argparse.Namespace) -> None:
                 allow_patterns=["adapter_config.json", "adapter_model.safetensors"],
             )
         )
-    settings.update(
-        tasks_jsonl=tasks,
-        out_dir=directory,
-        label=label,
-        samples=3,
-        seed=args.seed,
-        batch_size=config["gen_batch_size"],
-    )
-    launch("scripts.eval.eval_heldout_rubric", flags(settings))
-    summary = json.loads((directory / f"heldout_{label}_summary.json").read_text())
-    if summary["valid_judged"] != 3 * len(rows) or summary["total_answers"] != 3 * len(rows):
-        raise ValueError("Incomplete evaluation. Check the judge responses before reporting a score.")
-    sys.stdout.write(json.dumps({"model": label, "seed": args.seed, "mean": summary["mean_rubric_reward"]}) + "\n")
+    settings.update(tasks_jsonl=tasks, samples=3, batch_size=config["gen_batch_size"])
+    runs = []
+    for seed in args.seeds or [args.seed]:
+        output = directory / f"seed_{seed}" if args.seeds else directory
+        output.mkdir(exist_ok=True)
+        scores = {}
+        for label in labels:
+            options = dict(settings, out_dir=output, label=label, seed=seed)
+            if label == "adapter":
+                options["adapter"] = adapter
+            launch("scripts.eval.eval_heldout_rubric", flags(options))
+            summary = json.loads((output / f"heldout_{label}_summary.json").read_text())
+            if summary["valid_judged"] != 3 * len(rows) or summary["total_answers"] != 3 * len(rows):
+                raise ValueError("Incomplete evaluation. Check the judge responses before reporting a score.")
+            if (
+                summary["seed"] != seed
+                or summary["label"] != label
+                or summary["judge_model"] != settings["judge_model"]
+                or set(summary["case_means"]) != {row["row_id"] for row in rows}
+            ):
+                raise ValueError("Evaluation summary does not match the requested run")
+            score = summary["mean_rubric_reward"]
+            if not 0 <= score <= 1 or not math.isclose(
+                score, statistics.mean(summary["case_means"].values()), abs_tol=1e-12
+            ):
+                raise ValueError("Inconsistent evaluation score")
+            scores[label] = score
+            sys.stdout.write(json.dumps({"model": label, "seed": seed, "mean": score}) + "\n")
+        if args.both:
+            scores["adapter_minus_base"] = scores["adapter"] - scores["base"]
+        runs.append({"seed": seed, **scores})
+    if args.seeds:
+        report = {"judge": settings["judge_model"], "cases": len(rows), "samples_per_case": 3, "runs": runs}
+        for key in scores:
+            values = [run[key] for run in runs]
+            report[key] = {"mean": statistics.mean(values), "sample_sd": statistics.stdev(values)}
+        (directory / "three_seeds.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+        sys.stdout.write(json.dumps(report) + "\n")
 
 
 def main() -> None:
@@ -182,9 +208,20 @@ def main() -> None:
             model = command.add_mutually_exclusive_group()
             model.add_argument("--base", action="store_true")
             model.add_argument("--adapter", type=Path, help="Local PEFT directory. Defaults to the published adapter.")
-            command.add_argument("--seed", type=int, default=42)
+            model.add_argument(
+                "--both", action="store_true", help="Evaluate the base and the published adapter with matched seeds."
+            )
+            seeds = command.add_mutually_exclusive_group()
+            seeds.add_argument("--seed", type=int, default=42)
+            seeds.add_argument(
+                "--seeds", type=int, nargs=3, help="Run three distinct generation seeds and summarize their scores."
+            )
             command.add_argument("--tasks-jsonl", type=Path, help="Fresh tasks in the test.jsonl format.")
     args = parser.parse_args()
+    if args.action == "eval":
+        requested = args.seeds or [args.seed]
+        if len(set(requested)) != len(requested) or any(not 0 <= seed < 2**32 for seed in requested):
+            parser.error("Use distinct nonnegative 32-bit seeds")
     if (args.action == "eval" or getattr(args, "regenerate", False)) and not os.getenv("OPENROUTER_API_KEY"):
         parser.error("Live grading requires OPENROUTER_API_KEY and may incur charges. Use verify for saved grades.")
     if args.output_dir:

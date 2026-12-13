@@ -215,6 +215,7 @@ def main() -> None:
         records.append(
             {
                 "label": args.label,
+                "seed": args.seed,
                 "row_id": task["row_id"],
                 "domain": task.get("domain", ""),
                 "sample": sample_idx,
@@ -248,6 +249,7 @@ def main() -> None:
 
     summary = {
         "label": args.label,
+        "seed": args.seed,
         "model": args.model,
         "adapter": str(args.adapter) if args.adapter else None,
         "judge_model": args.judge_model,

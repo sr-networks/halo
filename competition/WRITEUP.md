@@ -95,6 +95,14 @@ python -m competition.reproduce eval --base --seed 42
 python -m competition.reproduce eval --seed 42
 ```
 
+**Check variation across seeds.** The following optional command generates three new answers per case for each model at each seed, for 720 answers total. It calls the same OpenRouter judge and can incur charges. Use this once for a paired comparison. If a runner already supplies individual seeds, use the single-seed commands above.
+
+```bash
+python -m competition.reproduce eval --both --seeds 42 43 44
+```
+
+Each seed gets a separate output directory. Once all six evaluations finish, `three_seeds.json` reports both scores and their paired difference for each seed, along with the mean and sample standard deviation across seeds. The published results above use only the original seed 42.
+
 ## Third-party models, datasets, and provenance
 
 We started from [Qwen/Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B/tree/b968826d9c46dd6066d109eabc6255188de91218) under Apache-2.0 and released the [epoch 8 adapter](https://huggingface.co/StenRuediger/qwen3-8b-german-law-halo-grpo/tree/7bfeeb4f77b3731ba7c167bcbe41618b64db8044). The [training snapshot](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120/tree/e20549bd48a526fcb928655659ad693dc640ba6c) contains 97 civil and 23 criminal cases plus the original rollouts. The [evaluation snapshot](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40/tree/07a6544004d2b3dfa768492ae30796e00a79fdfe) contains 20 cases in each area. There were no shared case IDs or identical normalized case texts. We have not ruled out related legal issues across the splits.

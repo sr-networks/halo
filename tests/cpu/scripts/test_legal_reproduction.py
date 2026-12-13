@@ -84,7 +84,9 @@ def test_checklist_uses_complete_pairs():
 def test_live_eval_scores_requested_model_and_seed(tmp_path, monkeypatch, base):
     tasks = tmp_path / "fresh.jsonl"
     tasks.write_text('{"row_id":"fresh"}\n')
-    args = argparse.Namespace(tasks_jsonl=tasks, base=base, adapter=tmp_path / "local", seed=17)
+    args = argparse.Namespace(
+        tasks_jsonl=tasks, base=base, both=False, adapter=tmp_path / "local", seed=17, seeds=None
+    )
 
     def simulate(module, flags):
         assert module == "scripts.eval.eval_heldout_rubric"
@@ -141,6 +143,66 @@ def test_paid_grading_without_credentials_stops_before_download(monkeypatch, com
     with pytest.raises(SystemExit) as exc:
         reproduce.main()
     assert exc.value.code == 2
+
+
+def test_paired_three_seed_eval(tmp_path, monkeypatch):
+    tasks = tmp_path / "test.jsonl"
+    tasks.write_text('{"row_id": "case"}\n')
+    output = tmp_path / "evaluation"
+    args = [
+        "reproduce",
+        "eval",
+        "--both",
+        "--seeds",
+        "42",
+        "43",
+        "44",
+        "--tasks-jsonl",
+        str(tasks),
+        "--output-dir",
+        str(output),
+    ]
+    calls = []
+
+    def simulate(module, flags):
+        assert module == "scripts.eval.eval_heldout_rubric"
+        seed = int(flags[flags.index("--seed") + 1])
+        label = flags[flags.index("--label") + 1]
+        directory = Path(flags[flags.index("--out-dir") + 1])
+        assert directory == output / f"seed_{seed}"
+        assert ("--adapter" in flags) == (label == "adapter")
+        calls.append((seed, label))
+        score = 0.1 if label == "base" else (seed - 40) / 10
+        summary = {
+            "seed": seed,
+            "label": label,
+            "judge_model": flags[flags.index("--judge-model") + 1],
+            "total_answers": 3,
+            "valid_judged": 3,
+            "mean_rubric_reward": score,
+            "case_means": {"case": score},
+        }
+        (directory / f"heldout_{label}_summary.json").write_text(json.dumps(summary))
+
+    monkeypatch.setattr(reproduce, "launch", simulate)
+    monkeypatch.setattr(reproduce, "snapshot_download", lambda name, **kwargs: name)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "unused-by-mocked-launcher")
+    monkeypatch.setattr(reproduce.sys, "argv", args)
+    reproduce.main()
+    assert calls == [(seed, label) for seed in [42, 43, 44] for label in ["base", "adapter"]]
+    report = json.loads((output / "three_seeds.json").read_text())
+    assert [r["seed"] for r in report["runs"]] == [42, 43, 44]
+    assert report["adapter_minus_base"] == pytest.approx({"mean": 0.2, "sample_sd": 0.1})
+    assert report["base"]["sample_sd"] == 0
+
+
+@pytest.mark.parametrize("seeds", [["42", "42", "43"], ["-1", "43", "44"], ["42", "43", "4294967296"]])
+def test_bad_seeds_stop_before_grading(seeds, monkeypatch, capsys):
+    monkeypatch.setattr(reproduce.sys, "argv", ["reproduce", "eval", "--seeds", *seeds])
+    with pytest.raises(SystemExit) as exc:
+        reproduce.main()
+    assert exc.value.code == 2
+    assert "distinct nonnegative" in capsys.readouterr().err
 
 
 if __name__ == "__main__":
