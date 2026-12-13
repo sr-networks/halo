@@ -28,6 +28,13 @@ To test this rigorously on Halo, we built:
 
 All arms started from the exact same `shared_epoch0` adapter trained with Halo `OfflineGRPOTrainer` (`LoRA r=32`, `alpha=64`, `lr=6e-5` with `0.9/epoch` decay, `kl_beta=0.005`, `advantage_method=z_norm`, `loss_type=dr_grpo`, `min_log_prob=-3.0`, `n=6` rollouts per task).
 
+### How the Two Mechanisms Work
+
+- **Rubric-Adaptive Pruning (`hybrid_k1`, `hybrid_k2`, `hybrid_k1_keep_pitfalls`):** Instead of regenerating all `n = 6` rollouts per task every epoch (720 long thinking rollouts), each hybrid epoch generates only `k = 1` (or `k = 2`) lightweight probe rollouts from the current policy (`120` or `240` rollouts). The judge inspects each task's checklist (`Essential`, `Important`, `Optional`, and `Pitfall` items) alongside the probe answer(s) and marks already-mastered criteria — and avoided pitfalls — as `addressed: true`. Those solved items are pruned from the task's active checklist, and the original `epoch_0` rollout pool is re-scored on the shortened rubric **only for tasks whose checklist changed** (reusing cached rewards elsewhere). In `hybrid_k1_keep_pitfalls` (`--never-prune-pitfalls`), negative `Pitfall` checks are never removed so the policy cannot drift back into penalized mistakes. The goal is to cut rollout cost by ~6× while keeping reward signal focused on remaining weaknesses.
+- **Iterative Multi-Pass Refresh (`std_2x2_iterative`):** Rather than doing either `1` gradient pass on fresh rollouts every epoch (`standard`, `μ = 1`) or `9` passes on one frozen `epoch_0` pool (`off_policy`), `std_2x2_iterative` runs **`μ = 2` consecutive training epochs on each fresh 720-rollout batch**, then refreshes all 720 rollouts from the updated policy every 2 epochs (refreshes at `ep0`, `ep1`, `ep3`, `ep5`, `ep7`; total 3,600 rollouts over 9 epochs). Because long 2,500-token `<think>` + legal-essay completions vary heavily in phrasing across draws, a single pass (`μ = 1`) yields nearly orthogonal per-epoch LoRA steps (`cos ≈ 0`), whereas a second pass (`μ = 2`) on the same graded contrasts aligns the step (`cos ≈ +0.50..+0.64`) so the legal lesson consolidates — while refreshing every 2 passes resets distribution shift before static-pool KL runaway can occur (`KL = 0.0604` at `ep8`).
+
+![Held-out N=120 Rubric Reward Comparison](assets/heldout_n120_bar_chart.png)
+
 ### 1. All 15 Qwen3-8B N=120 Arms (40 Disjoint Cases × 3 Samples)
 
 | Arm & Epoch | Rollouts Used | Reward (N=120) | Δ vs. Base | Items | Words | Paired `t` (n=40) | W / T / L |
@@ -96,7 +103,7 @@ python scripts/eval/eval_heldout_rubric.py \
 - **Base model:** `Qwen/Qwen3-8B` (Apache-2.0)
 - **Judge model:** `meta/muse-spark-1.3-contributor` via OpenRouter
 - **Reference models (OpenRouter):** `openai/gpt-oss-20b`, `qwen/qwen3-14b`, `qwen/qwen3-30b-a3b`, `qwen/qwen3-32b`, `thinkingmachines/inkling-2-mini`, `google/gemma-4-26b-a4b-it`, `google/gemma-4-31b-it`, `qwen/qwen4-35b-a3b`, `meta/muse-glimmer-30b`
-- **Datasets:** 120 German legal rubric training tasks ([`StenRuediger/german-law-rubric-grpo-train-120`](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120)) and 40 disjoint held-out evaluation tasks ([`StenRuediger/german-law-rubric-grpo-eval-40`](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40)), prepared with `scripts/before_training/prepare_zjs_hybrid_data.py` (verified zero case overlap)
+- **Datasets & Provenance:** 120 synthetic German legal rubric training tasks (97 Zivilrecht, 23 Strafrecht; [`StenRuediger/german-law-rubric-grpo-train-120`](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120)) and 40 disjoint held-out evaluation tasks (20 Zivilrecht, 20 Strafrecht; [`StenRuediger/german-law-rubric-grpo-eval-40`](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40)), prepared with `scripts/before_training/prepare_zjs_hybrid_data.py --source synth` (verified zero case overlap). All 160 tasks (`SYN_*` IDs) are synthetic exam-style *Sachverhalte* derived from public-domain German Federal Court of Justice (Bundesgerichtshof, BGH) decisions (§ 5 Abs. 1 UrhG, published at [juris.bundesgerichtshof.de](https://juris.bundesgerichtshof.de) / [rechtsprechung-im-internet.de](https://www.rechtsprechung-im-internet.de)), paired with weighted binary legal checklists generated with `qwen3.8-27b`. No copyrighted ZJS exam texts are included (`zjs_` in script/file names is legacy naming from the multi-source prep script).
 - **Released checkpoint:** [`StenRuediger/qwen3-8b-german-law-halo-grpo`](https://huggingface.co/StenRuediger/qwen3-8b-german-law-halo-grpo) (`std_2x2_iterative` epoch 8 LoRA adapter)
 
 ## Platforms used
@@ -111,3 +118,14 @@ python scripts/eval/eval_heldout_rubric.py \
 - Training rewards and held-out evaluations share the same judge (`meta/muse-spark-1.3-contributor`), mitigated by binary case-specific legal checklists on disjoint cases and constant response length (658 vs. 635 words).
 - At equal 3,600-rollout budget, `standard` ran 5 epochs while `std_2x2_iterative` ran 9 epochs (twice as many gradient steps, with per-epoch optimizer resets); `standard` was not extended to 9 epochs (6,480 rollouts).
 - On OpenRouter, `qwen4-35b-a3b` and `inkling-2-mini` were evaluated with reasoning disabled because unconstrained reasoning exceeded the 6,144-token cap.
+
+## References
+
+1. **GRPO:** Z. Shao et al., *DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models*, 2024. [arXiv:2402.03300](https://arxiv.org/abs/2402.03300)
+2. **Dr. GRPO:** Z. Liu et al., *Understanding R1-Zero-Like Training: A Critical Perspective*, 2025. [arXiv:2503.20783](https://arxiv.org/abs/2503.20783)
+3. **DAPO (Asymmetric Clipping):** Q. Yu et al., *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*, 2025. [arXiv:2503.14476](https://arxiv.org/abs/2503.14476)
+4. **Rubrics as Rewards (RaR):** A. Gunjal et al., *Rubrics as Rewards: Reinforcement Learning Beyond Verifiable Domains*, 2025. [arXiv:2507.17746](https://arxiv.org/abs/2507.17746)
+5. **PPO:** J. Schulman et al., *Proximal Policy Optimization Algorithms*, 2017. [arXiv:1707.06347](https://arxiv.org/abs/1707.06347)
+6. **REINFORCE:** R. J. Williams, *Simple Statistical Gradient-Following Algorithms for Connectionist Reinforcement Learning*, Machine Learning 8(3–4):229–256, 1992.
+7. **LoRA:** E. J. Hu et al., *LoRA: Low-Rank Adaptation of Large Language Models*, 2021. [arXiv:2106.09685](https://arxiv.org/abs/2106.09685)
+8. **Qwen3:** A. Yang et al., *Qwen3 Technical Report*, 2025. [arXiv:2505.09388](https://arxiv.org/abs/2505.09388)

@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #0a0a0a;
+    --line: #222222;
+    --heading: #efefef;
+    --text: #ffffff;
+    --body: #c6c9cd;
+    --secondary: #7e8186;
+    --tertiary: #6f6f74;
+    --blue: #73BBFF;
+    --violet: #C572FF;
+    --pink: #FF72C9;
+    --ref-grey: #585c63;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--body);
+    font-family: "ABC Monument Grotesk", "ABC Monument Grotesk Variable", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    width: 1200px;
+  }
+  .canvas {
+    width: 1200px;
+    background: var(--bg);
+    padding: 44px 48px 36px 48px;
+  }
+  .header {
+    margin-bottom: 34px;
+  }
+  .title {
+    font-family: "ABC Otto", "ABC Otto Variable", Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 46px;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: var(--heading);
+    text-wrap: balance;
+    margin-bottom: 12px;
+  }
+  .subtitle {
+    font-size: 18px;
+    line-height: 1.35;
+    color: var(--secondary);
+    text-wrap: pretty;
+  }
+  .key-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    margin-top: 16px;
+    font-size: 14.5px;
+    color: var(--secondary);
+  }
+  .key-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .section-head {
+    font-family: "ABC Otto", "ABC Otto Variable", Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    color: var(--heading);
+    margin-bottom: 12px;
+  }
+  .section-head.second {
+    margin-top: 30px;
+  }
+  .chart-block {
+    position: relative;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 325px 1fr 205px;
+    align-items: center;
+    height: 34px;
+    gap: 16px;
+  }
+  .row.highlight {
+    height: 38px;
+  }
+  .label {
+    font-size: 16px;
+    color: var(--body);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row.highlight .label {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .track {
+    position: relative;
+    height: 22px;
+    background: var(--surface);
+    border-radius: 5px;
+    overflow: visible;
+  }
+  .row.highlight .track {
+    height: 26px;
+  }
+  .bar {
+    height: 100%;
+    border-radius: 5px;
+  }
+  .val {
+    font-size: 15.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--body);
+    white-space: nowrap;
+  }
+  .row.highlight .val {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .delta {
+    color: var(--secondary);
+    font-size: 13.5px;
+    margin-left: 6px;
+  }
+  .row.highlight .delta {
+    color: var(--body);
+  }
+  .axis-row {
+    display: grid;
+    grid-template-columns: 325px 1fr 205px;
+    gap: 16px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .axis-ticks {
+    position: relative;
+    height: 20px;
+  }
+  .tick {
+    position: absolute;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--secondary);
+  }
+  .tick.first { transform: translateX(0); }
+  .tick.last { transform: translateX(-100%); }
+  .ref-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 1.5px dashed rgba(255, 255, 255, 0.32);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .ref-line.base {
+    border-left: 1.5px dashed rgba(126, 129, 134, 0.45);
+  }
+  .notes {
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--secondary);
+    text-wrap: pretty;
+  }
+  .notes-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="header">
+    <div class="title">Post-trained Qwen3-8B beats Qwen3-32B on German law</div>
+    <div class="subtitle">Held-out rubric reward on 40 disjoint BGH-derived German legal cases × 3 samples (N = 120), graded by meta/muse-spark-1.3-contributor</div>
+    <div class="key-row">
+      <span class="key-item"><span class="dot" style="background:#ffffff"></span>Halo Offline GRPO winner (8B LoRA, 2-pass refresh)</span>
+      <span class="key-item"><span class="dot" style="background:var(--blue)"></span>Other Halo GRPO 8B arms</span>
+      <span class="key-item"><span class="dot" style="background:var(--pink)"></span>Static-pool collapse (ep8)</span>
+      <span class="key-item"><span class="dot" style="background:var(--ref-grey)"></span>2025 reference models (14B–32B)</span>
+      <span class="key-item"><span class="dot" style="background:var(--violet)"></span>2026 generation reference models (26B–35B)</span>
+    </div>
+  </div>
+
+  <div id="figure"></div>
+
+  <div class="notes">
+    <div class="notes-top">
+      <div>
+        All models evaluated on the same 40 disjoint held-out cases × 3 samples (max_tokens = 6,144, temp = 0.6, top_p = 0.95, holistic_weight = 0.0). Paired two-sided t-tests (n = 40 cases): ours vs. base t = +5.19 (31W/1T/8L); vs. 1-pass standard ep4 t = +2.25; vs. Qwen3-32B t = +2.04; vs. Inkling-2-Mini t = −0.81 (parity). Dashed verticals mark base Qwen3-8B (0.1556) and our 8B winner (0.2722).
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MAX_V = 0.55;
+const BASE_V = 0.1556;
+const OUR_V = 0.2722;
+
+const groups = [
+  {
+    title: "Qwen3-8B Halo Offline GRPO Arms (same shared ep0)",
+    rows: [
+      { label: "std_2x2_iterative ep8 (ours, 3,600 rollouts)", val: 0.2722, delta: "+74.9%, t=+5.19", color: "#ffffff", highlight: true },
+      { label: "off_policy ep4 (720 rollouts)", val: 0.2300, delta: "+47.8%, t=+3.81", color: "#73BBFF" },
+      { label: "standard on-policy ep4 (3,600 rollouts)", val: 0.2170, delta: "+39.5%, t=+2.61", color: "#73BBFF" },
+      { label: "hybrid_k1_minlogp1 ep4 (1,200 rollouts)", val: 0.2054, delta: "+32.0%", color: "#5289bd" },
+      { label: "std_2x2_ppo_clip ep8 (3,600 rollouts)", val: 0.1844, delta: "+18.5%", color: "#5289bd" },
+      { label: "Base Qwen/Qwen3-8B (untrained)", val: 0.1556, delta: "baseline", color: "#585c63" },
+      { label: "hybrid_k1 ep8 (static-pool collapse)", val: 0.0895, delta: "−42.5%", color: "#FF72C9" },
+      { label: "hybrid_k1_keep_pitfalls ep8 (collapse)", val: 0.0095, delta: "−93.9%", color: "#FF72C9" },
+    ]
+  },
+  {
+    title: "Larger Reference Base Models (OpenRouter, same 40 × 3 held-out set)",
+    rows: [
+      { label: "openai/gpt-oss-20b (20B MoE)", val: 0.1398, delta: "ours +0.132, t=+4.90", color: "#585c63" },
+      { label: "qwen/qwen3-30b-a3b (30B MoE)", val: 0.1973, delta: "ours +0.075, t=+2.82", color: "#585c63" },
+      { label: "qwen/qwen3-32b (32B dense)", val: 0.2150, delta: "ours +0.057, t=+2.04", color: "#585c63" },
+      { label: "qwen/qwen3-14b (14B dense)", val: 0.2267, delta: "ours +0.046, t=+1.48", color: "#585c63" },
+      { label: "thinkingmachines/inkling-2-mini (no-think)", val: 0.2987, delta: "parity, t=−0.81", color: "#C572FF" },
+      { label: "google/gemma-4-26b-a4b-it (26B MoE)", val: 0.3733, delta: "", color: "#C572FF" },
+      { label: "qwen/qwen4-35b-a3b (35B MoE, no-think)", val: 0.4968, delta: "", color: "#C572FF" },
+      { label: "google/gemma-4-31b-it (31B dense)", val: 0.5093, delta: "", color: "#C572FF" },
+      { label: "meta/muse-glimmer-30b (30B)", val: 0.5105, delta: "", color: "#C572FF" },
+    ]
+  }
+];
+
+const fig = document.getElementById("figure");
+groups.forEach((g, gi) => {
+  const h = document.createElement("div");
+  h.className = "section-head" + (gi > 0 ? " second" : "");
+  h.textContent = g.title;
+  fig.appendChild(h);
+
+  const block = document.createElement("div");
+  block.className = "chart-block";
+
+  g.rows.forEach(r => {
+    const row = document.createElement("div");
+    row.className = "row" + (r.highlight ? " highlight" : "");
+
+    const lbl = document.createElement("div");
+    lbl.className = "label";
+    lbl.textContent = r.label;
+
+    const track = document.createElement("div");
+    track.className = "track";
+
+    const baseRef = document.createElement("div");
+    baseRef.className = "ref-line base";
+    baseRef.style.left = (BASE_V / MAX_V * 100).toFixed(2) + "%";
+    track.appendChild(baseRef);
+
+    const ourRef = document.createElement("div");
+    ourRef.className = "ref-line";
+    ourRef.style.left = (OUR_V / MAX_V * 100).toFixed(2) + "%";
+    track.appendChild(ourRef);
+
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    bar.style.width = Math.max(0.6, (r.val / MAX_V * 100)).toFixed(2) + "%";
+    bar.style.background = r.color;
+    track.appendChild(bar);
+
+    const val = document.createElement("div");
+    val.className = "val";
+    val.innerHTML = r.val.toFixed(4) + (r.delta ? `<span class="delta">${r.delta}</span>` : "");
+
+    row.appendChild(lbl);
+    row.appendChild(track);
+    row.appendChild(val);
+    block.appendChild(row);
+  });
+
+  fig.appendChild(block);
+});
+
+const axisRow = document.createElement("div");
+axisRow.className = "axis-row";
+axisRow.innerHTML = `<div></div><div class="axis-ticks" id="ticks"></div><div></div>`;
+fig.appendChild(axisRow);
+
+const ticks = document.getElementById("ticks");
+[0.0, 0.1, 0.2, 0.3, 0.4, 0.5].forEach((v, i, arr) => {
+  const t = document.createElement("div");
+  t.className = "tick" + (i === 0 ? " first" : "");
+  t.style.left = (v / MAX_V * 100).toFixed(2) + "%";
+  t.textContent = v.toFixed(2);
+  ticks.appendChild(t);
+});
+</script>
+</body>
+</html>

@@ -113,7 +113,8 @@ finetune:
   dataset: "https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120"
   dataset_code: "scripts/before_training/prepare_zjs_hybrid_data.py"
   generated_with:
-    - "openrouter: meta/muse-spark-1.3-contributor"
+    - "qwen3.8-27b (synthetic BGH rubric checklists)"
+    - "openrouter: meta/muse-spark-1.3-contributor (rollout & held-out checklist grading)"
   eval_command: "python scripts/eval/eval_heldout_rubric.py --model Qwen/Qwen3-8B --adapter StenRuediger/qwen3-8b-german-law-halo-grpo --tasks-jsonl <eval_tasks.jsonl> --out-dir /tmp/halo_eval_out --label eval --max-tasks 40 --samples 3 --max-new-tokens 6144 --enable-thinking --seed 42"
   eval_data: "https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40"
   post: ""              # TODO before final push: public X post URL linking the writeup
