@@ -52,6 +52,8 @@ After five passes, the model trained on a single batch was ahead, with a score o
 
 The two-pass schedule gave the model a second look at the same graded examples and then collected new answers from the updated model. We also measured how the direction of the LoRA updates changed. Successive updates on fresh batches were nearly perpendicular, with cosine similarities between −0.03 and 0.02. On the second pass over a batch, the similarities ranged from 0.50 to 0.64. This tells us how closely the updates aligned. It does not establish why the score improved.
 
+![Held-out reward vs. rollouts generated](assets/reward_vs_rollouts.png)
+
 ## How we evaluated the models
 
 We held out 20 civil law cases and 20 criminal law cases. Each model generated three answers per case, giving us 120 answers per model. Muse Spark 1.3 Contributor scored each answer against a weighted checklist, with penalties for specific mistakes. We averaged the three scores for each case before comparing models. We used those 40 pairs for the two-sided paired t-tests below.
