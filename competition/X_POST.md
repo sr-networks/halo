@@ -1,6 +1,6 @@
 # X Post Drafts — Halo Competition (`ft-hf`)
 
-Attach `competition/assets/heldout_n120_bar_chart.png` (16:9, seven scores) as the post image, replace `<WRITEUP_URL>` with your public HuggingFace Space or Lovable writeup URL, post from your X account, and paste the live X post URL into `competition/submission.yaml` under `finetune.post`.
+Attach `competition/assets/heldout_n120_bar_chart.png` (16:9, seven scores) as the post image, replace `https://huggingface.co/spaces/StenRuediger/qwen3-8b-german-law-halo-grpo` with your public HuggingFace Space or Lovable writeup URL, post from your X account, and paste the live X post URL into `competition/submission.yaml` under `finetune.post`.
 
 ## Option 1: Single Post (standard 280-char limit + attached chart)
 
@@ -9,7 +9,7 @@ Making Qwen3-8B Beat Qwen3-32B on German Law with Halo Offline GRPO
 
 Could lawyers research on their own laptops? We trained Qwen3-8B on 120 German legal cases: its score on 40 held-out cases rose 74.9% (0.1556 to 0.2722), beating Qwen3-32B (0.2150).
 
-<WRITEUP_URL>
+https://huggingface.co/spaces/StenRuediger/qwen3-8b-german-law-halo-grpo
 ```
 
 ## Option 2: Longer Post (X Premium / Thread + attached chart)
@@ -31,5 +31,5 @@ On 40 held-out cases with three answers each, our 8B model improved 74.9% over i
 
 The writeup includes the code, checkpoint, datasets and results for all 15 checkpoints.
 
-<WRITEUP_URL>
+https://huggingface.co/spaces/StenRuediger/qwen3-8b-german-law-halo-grpo
 ```
