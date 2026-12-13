@@ -2,88 +2,71 @@
 
 Team lead: @sr-networks  
 Track: ft-hf · Best-use tracks: modal, openrouter  
-Base model: Qwen/Qwen3-8B (thinking mode) · Framework: Halo (whitecircle/halo, commit f954f04c)
+Starting checkpoint: Qwen/Qwen3-8B (instruction-tuned, thinking enabled) · Framework: Halo (whitecircle/halo, commit f954f04c)
 
 ## Summary
 
-In regulated domains like law, client case files and confidential legal reasoning often cannot leave a firm's own hardware. Frontier cloud APIs are convenient, yet many legal teams need models small enough to run locally on a private laptop. Post-training a compact 8B model for a specialized legal domain is a practical path toward that goal, provided the model closes the gap to much larger general-purpose models without inflating output length or memorising training cases.
+In a regulated profession like law, even a search query can reveal confidential client details. A small model specialized in German law could let lawyers search local copies of statutes and court decisions on their own laptops, keeping queries and case files on the device.
 
-In this project, we post-trained Qwen/Qwen3-8B in thinking mode using attention-only LoRA on 120 German legal case-analysis tasks (*Gutachtenstil* across civil and criminal law). Training used Halo's OfflineGRPOTrainer with task-specific binary checklists graded by meta/muse-spark-1.3-contributor. On 40 disjoint held-out cases with 3 samples each (N = 120), our best 8B recipe (std_2x2_iterative, epoch 8) raises held-out rubric reward from 0.1556 to **0.2722**. That is a +74.9% gain with a paired t = +5.19 across 40 cases, winning on 31 cases, tying on 1, and losing on 8. Gains hold evenly across criminal law (0.1454 to 0.2605) and civil law (0.1659 to 0.2839), while average answer length stays flat at 635 words versus 658 words for the base model.
+How much can we improve an 8-billion-parameter model with 120 synthetic German legal cases? We started with the instruction-tuned [Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) and used Halo’s offline implementation of Group Relative Policy Optimization (GRPO) to fit a LoRA adapter on the attention layers.
 
-On the same 40×3 held-out set and judge, this post-trained 8B model outperforms four larger untrained base models: openai/gpt-oss-20b at 0.1398 (t = +4.90), qwen/qwen3-30b-a3b at 0.1973 (t = +2.82), the 4× larger dense qwen/qwen3-32b at 0.2150 (t = +2.04), and qwen/qwen3-14b at 0.2267 (t = +1.48). It also reaches statistical parity with thinkingmachines/inkling-2-mini at 0.2987 (t = −0.81).
+On 40 held-out cases, the model's average checklist score increased from **0.1556 to 0.2722**, a **74.9% relative gain**. It improved on 31 cases, tied on one, and scored lower on eight. Average answer length fell slightly, from 658 to 635 words.
 
-![Held-out N=120 Rubric Reward Comparison](assets/heldout_n120_bar_chart.png)
+![Inkling 2 Mini scored 0.2987, Qwen3-8B with two-pass GRPO scored 0.2722, and the original instruction-tuned Qwen3-32B and Qwen3-8B scored 0.2150 and 0.1556.](assets/heldout_n120_bar_chart.png)
 
-## Why legal rubric RL is hard and what we built in Halo
+The adapted 8B model scored higher than the instruction-tuned [Qwen3-32B](https://huggingface.co/Qwen/Qwen3-32B) on 27 of the 40 cases (0.2722 vs. 0.2150). Inkling 2 Mini, evaluated with reasoning disabled, had the higher mean at 0.2987. In that comparison, our model won 19 cases, tied one, and lost 20.
 
-Reinforcement learning with verifiable rewards works cleanly on math and code because a parser or unit test produces an exact binary score. German legal case analysis (*Gutachtenstil*) does not have a single scalar answer. A sound opinion must identify the right statutory claims, apply definitions to specific case facts (*Subsumtion*), and avoid doctrinal traps. Following Rubrics as Rewards (Gunjal et al., 2025), we score each completion against a case-specific checklist of weighted Essential, Important, Optional, and negative Pitfall criteria.
+## How do we grade a legal answer?
 
-The main practical bottleneck is rollout generation. In thinking mode, Qwen/Qwen3-8B outputs around 2,500 tokens of reasoning and legal prose per answer. Generating 6 rollouts across 120 tasks means 720 long generations and 720 LLM judge calls per epoch. That cost motivated our starting question: how should we balance rollout freshness against gradient reuse inside Halo's OfflineGRPOTrainer?
+Suppose a student cites the right statute but never explains how it applies to the facts. How much credit should that answer receive?
 
-To compare the main design choices inside Halo, we implemented three additions:
+A checklist lets us separate these two skills. One item might ask whether the student identified the relevant statute. Another might ask whether the student explained how a particular fact satisfies a condition in that statute. German lawyers call this second step *Subsumtion*.
 
-1. Asymmetric PPO ratio clipping in Halo core: added a ppo_clip policy-gradient formulation with asymmetric clip bounds (ppo_clip_low and ppo_clip_high, following DAPO) in halo/configs/grpo_offline.py, halo/trainers/grpo/objective/offline_loss.py, and halo/trainers/grpo/offline/trainer.py, with CPU unit tests in tests/cpu/grpo/test_offline_grpo_ppo_clip.py.
-2. Checklist reward and adaptive rubric pruning: implemented structured rubric grading and iterative checklist pruning in halo/rewards/rubric_adaptive.py, with unit tests in tests/cpu/rewards/test_rubric_adaptive.py and test_rubric_adaptive_v2.py.
-3. Multi-pass training, multi-GPU rollout sharding, and forensics: added scripts/training/grpo/hybrid_rubric.py, run_std_2x2_ext.py, run_hybrid_ep1_to_8.py, and sharded_rollouts.py, held-out evaluation in scripts/eval/eval_heldout_rubric.py and analyze_campaign_n120.py, and low-rank LoRA weight-geometry forensics in scripts/eval/forensics_modal.py.
+Following [*Rubrics as Rewards*](https://arxiv.org/abs/2507.17746), we gave each case its own checklist. Each item received a yes or no grade. An essential item was worth one point, an important item 0.7, and an optional item 0.3. We deducted half a point for each listed mistake, divided by the total points available, and set any negative score to zero.
 
-## Understanding the two core mechanisms
+## How often do we need fresh rollouts?
 
-Every training arm in our study starts from the same shared epoch-0 LoRA checkpoint trained with Halo's OfflineGRPOTrainer using z-normalized advantages, Dr. GRPO loss normalization, light KL regularization, and 6 rollouts per task (exact hyperparameters are listed in the model card and reproduce command below). From epoch 1 onward, the arms test two distinct ways to use rollouts more effectively.
+For each training case, we asked the model to write six solutions. Each generated solution is a *rollout*. A judge grades all six against the same checklist. GRPO compares each score with the others in the group. The model learns to favor the answers that scored relatively well.
 
-### Rubric-adaptive pruning (hybrid_k1, hybrid_k2, hybrid_k1_keep_pitfalls)
+Generating an answer in thinking mode took about 2,500 tokens on average. Once we’ve paid to generate and grade all six answers, why use them only once?
 
-If regenerating 720 rollouts every epoch is slow, can we keep the initial epoch-0 rollout pool and update only the grading rubric as the model improves? In each hybrid epoch, the policy generates just k = 1 or k = 2 probe rollouts per task, or 120 to 240 completions instead of 720. The judge compares each probe answer against the task's current checklist and marks solved criteria, along with reliably avoided pitfalls, as addressed.
+Reusing a batch for several updates is standard practice in [PPO](https://arxiv.org/abs/1707.06347). The original [GRPO algorithm](https://arxiv.org/pdf/2402.03300#page=14) also includes a loop for repeated updates. We wanted to find out how often to refresh the answers when training on long German legal analyses.
 
-Solved items drop out of the active checklist. We then re-score the stored epoch-0 rollout pool on the shorter checklist, only for tasks whose rubric changed, reusing cached rewards everywhere else. In hybrid_k1, epoch 1 pruned 167 pitfall items right away, so we also tested hybrid_k1_keep_pitfalls (with never-prune-pitfalls enabled), which keeps every negative pitfall check active while pruning mastered positive items. The goal is to cut rollout generation by 6× while focusing the reward signal on remaining legal weaknesses.
+With 120 cases and six answers per case, each batch contains **720 rollouts**. All three runs started with one pass over the same batch. After that, we tried three schedules.
 
-### Iterative multi-pass refresh (std_2x2_iterative)
+| Schedule | Fresh batches | Fresh rollouts | Training passes | Held-out score |
+|---|---:|---:|---:|---:|
+| Generate a new batch for every pass | 5 | 3,600 | 5 | 0.2170 |
+| Reuse the first batch for all five passes | 1 | 720 | 5 | 0.2300 |
+| After the first pass, use each new batch twice | 5 | 3,600 | 9 | **0.2722** |
 
-Standard 1-pass on-policy GRPO (μ = 1) generates 720 fresh rollouts each epoch, takes one pass over them, and discards them. Pure off-policy GRPO keeps the single epoch-0 pool across all epochs. Our std_2x2_iterative loop sits directly between those two choices. It runs **μ = 2 consecutive training epochs on each fresh 720-rollout batch**, then refreshes all 720 rollouts from the updated policy every two epochs at epochs 0, 1, 3, 5, and 7. Over 9 epochs (ep0 through ep8), this uses the same 3,600 rollouts and 3,600 judge calls as 5 epochs of 1-pass standard on-policy GRPO.
+Let's unpack the last row. We used one batch for the initial pass, then generated four more batches and trained on each of them twice. That gave us **nine training passes from five batches**. In the code, std_2x2_iterative generates answers at epochs 0, 1, 3, 5 and 7.
 
-To see why two passes help on long legal essays, consider what changes across fresh rollout batches. Even on the same legal case, two independently sampled 2,500-token answers differ widely in wording, structure, and thinking trace. In a 30M-parameter LoRA space, taking one gradient pass over fresh rollouts and resetting optimizer state between epochs produces consecutive weight updates that are almost perpendicular, with cosine similarity between consecutive epoch deltas between −0.03 and +0.02. Taking a second pass over the same graded contrasts aligns the update (cosine similarity between +0.50 and +0.64) so the legal pattern consolidates. Refreshing the entire rollout pool every two epochs then resets distribution shift before KL divergence can run away, keeping KL at 0.0604 by epoch 8.
+What would nine passes cost if we generated new answers every time? Nine batches of 720 would require 6,480 rollouts. We used 3,600, or **44% fewer fresh rollouts** than this hypothetical nine-pass run.
 
-## Experimental results across 15 arms
+In the experiment, we held the number of generated and graded answers fixed at 3,600. We completed five passes in the one-pass run and nine in the two-pass run. The two-pass run scored 0.0551 higher and won 31 of the 40 cases (paired t = 2.25). The 44% figure applies to fresh rollouts alone. We didn’t measure an equivalent reduction in GPU time.
 
-We evaluated all 15 Qwen3-8B training arms and 9 larger OpenRouter reference models on the same 40 disjoint held-out cases (N = 120 graded answers per model). Reporting every arm, including the collapsed runs, makes the failure modes clear.
+### Why generate new answers at all?
 
-### All 15 Qwen3-8B N=120 arms
+After five passes, the model trained on a single batch was ahead, with a score of 0.2300 compared with 0.2170. The problem showed up when we kept training. In a separate check on 30 cases, the fixed-batch score fell from 0.2324 at epoch 5 to 0.0320 at epoch 8. We sampled one answer per case at epoch 5 and two at epoch 8. As the model changed, the original answers became less representative of what it would now generate.
 
-| Arm & Epoch | Rollouts Used | Reward (N=120) | Δ vs. Base | Items | Words | Paired t (n=40) | W / T / L |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **std_2x2_iterative ep8** | **3,600** | **0.2722** | **+0.1166 (+74.9%)** | **31.2%** | **635** | **+5.19** | **31 / 1 / 8** |
-| off_policy ep4 | 720 | 0.2300 | +0.0744 (+47.8%) | 26.0% | 655 | +3.81 | 29 / 1 / 10 |
-| standard on-policy ep4 | 3,600 | 0.2170 | +0.0614 (+39.5%) | 25.3% | 635 | +2.61 | 27 / 3 / 10 |
-| hybrid_k1_minlogp1 ep4 | 1,200 | 0.2054 | +0.0498 (+32.0%) | 23.6% | 641 | +3.34 | 28 / 1 / 11 |
-| hybrid_k1_prob_weighted ep4 | 1,200 | 0.1957 | +0.0401 (+25.7%) | 23.5% | 673 | +2.72 | 25 / 2 / 13 |
-| hybrid_k1_ppo_clip_wide ep4 | 1,200 | 0.1945 | +0.0388 (+24.9%) | 22.9% | 646 | +2.17 | 24 / 1 / 15 |
-| std_2x2_ppo_clip ep8 | 3,600 | 0.1844 | +0.0288 (+18.5%) | 21.9% | 630 | +1.75 | 24 / 3 / 13 |
-| hybrid_k1_ppo_clip ep4 / ep8 | 1,200 / 1,680 | 0.1685 / 0.1681 | +8.3% / +8.0% | 20.3% | 643 | +0.91 / +0.93 | 20 / 1 / 19 |
-| **Base Qwen/Qwen3-8B** | 0 | **0.1556** | 0.0000 | 19.1% | 658 | — | — |
-| hybrid_k1_minlogp1 ep8 | 1,680 | 0.1510 | −0.0047 (−3.0%) | 18.1% | 702 | −0.30 | 19 / 1 / 20 |
-| hybrid_k1_ppo_clip_wide ep8 | 1,680 | 0.1459 | −0.0097 (−6.2%) | 17.8% | 734 | −0.51 | 15 / 3 / 22 |
-| hybrid_k1_prob_weighted ep8 | 1,680 | 0.1074 | −0.0483 (−31.0%) | 12.8% | 775 | −2.13 | 9 / 6 / 25 |
-| hybrid_k1 ep8 | 1,680 | 0.0895 | −0.0661 (−42.5%) | 10.9% | 586 | −2.97 | 11 / 1 / 28 |
-| hybrid_k2 ep8 | 2,640 | 0.0144 | −0.1413 (−90.8%) | 2.1% | 348 | −8.74 | 1 / 2 / 37 |
-| hybrid_k1_keep_pitfalls ep8 | 1,680 | 0.0095 | −0.1461 (−93.9%) | 1.1% | 236 | −8.11 | 2 / 3 / 35 |
+The two-pass schedule gave the model a second look at the same graded examples and then collected new answers from the updated model. We also measured how the direction of the LoRA updates changed. Successive updates on fresh batches were nearly perpendicular, with cosine similarities between −0.03 and 0.02. On the second pass over a batch, the similarities ranged from 0.50 to 0.64. This tells us how closely the updates aligned. It does not establish why the score improved.
 
-### Four lessons from forensics and ablations
+## How we evaluated the models
 
-Combining LoRA weight-space geometry (forensics_off_vs_on_policy.json) with our causal ablations (ablation_report_off_vs_on.json) explains why the arms separated this way:
+We held out 20 civil law cases and 20 criminal law cases. Each model generated three answers per case, giving us 120 answers per model. Muse Spark 1.3 Contributor scored each answer against a weighted checklist, with penalties for specific mistakes. We averaged the three scores for each case before comparing models. We used those 40 pairs for the two-sided paired t-tests below.
 
-1. Update alignment, not learning rate, explains early multi-pass gains. Raising the learning rate 3× on 1-pass fresh batches (std_4batches_lr3x, learning rate 1.8e-4) expanded the LoRA weight norm 2.5× from 2.39 to 6.13, yet consecutive epochs stayed orthogonal (cosine similarity near 0) and held-out reward did not improve at 0.2272 versus 0.2301 on N = 60. Repeating passes on the same pool aligned consecutive updates, with cosine similarity between +0.59 and +0.62 and coherence between 0.77 and 0.90.
-2. Static rollout pools collapse once KL crosses about 0.50, even with adaptive rubric pruning. Continuing pure off_policy past epoch 4 pushed KL from 0.24 at ep5 to 0.48 at ep6, 4.27 at ep7, and 7.79 at ep8, dropping reward from 0.232 to 0.032. Every unclipped static-pool hybrid arm (hybrid_k1, hybrid_k2, hybrid_k1_keep_pitfalls) peaked around epochs 1–2 and collapsed by epoch 8 because re-scoring stale epoch-0 completions never refreshes the underlying policy samples.
-3. Loss stabilizers stop collapse at the cost of learning speed. Tightening min_log_prob to −1.0 or applying probability weighting only delayed static-pool degradation to epochs 7–8. Adding asymmetric PPO clipping (0.2 / 0.28) to Halo stopped collapse at 0.1681 by ep8, yet it damped useful updates even with 2-pass refresh: std_2x2_ppo_clip reached 0.1844 at ep8 versus 0.2722 unclipped (t = −4.09).
-4. Periodic 2-pass refresh balances stability and coherence. Refreshing rollouts every two epochs keeps KL small (0.004 at ep0, 0.021 at ep4, 0.0604 at ep8) while keeping second-pass update alignment intact. At the same 3,600-rollout budget as 5-epoch 1-pass standard GRPO, std_2x2_iterative ep8 beats standard ep4 by +0.0551 (t = +2.25, 31 wins / 0 ties / 9 losses).
+The 8B model improved in both areas. Its criminal law score rose from 0.1454 to 0.2605, and its civil law score rose from 0.1659 to 0.2839. We used these same 40 cases to compare training variants, so the score of our best run may be optimistic. The [appendix](#appendix-training-runs) lists the full results.
 
-### Comparison against larger reference base models
+### How the other models scored
 
 | Model | Parameters | Reward (N=120) | Items | Words | Our 8B − Ref | Paired t (n=40) | W / T / L |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | openai/gpt-oss-20b | 20B MoE | 0.1398 | 16.9% | 589 | **+0.1324** | **+4.90** | 31 / 0 / 9 |
-| Qwen/Qwen3-8B (Base) | 8B | 0.1556 | 19.1% | 658 | **+0.1166** | **+5.19** | 31 / 1 / 8 |
+| Qwen/Qwen3-8B (instruction-tuned) | 8B | 0.1556 | 19.1% | 658 | **+0.1166** | **+5.19** | 31 / 1 / 8 |
 | qwen/qwen3-30b-a3b | 30B MoE | 0.1973 | 23.7% | 633 | **+0.0749** | **+2.82** | 26 / 1 / 13 |
-| qwen/qwen3-32b | 32B | 0.2150 | 25.3% | 613 | **+0.0571** | **+2.04** | 27 / 2 / 11 |
-| qwen/qwen3-14b | 14B | 0.2267 | 26.5% | 654 | **+0.0455** | +1.48 | 24 / 0 / 16 |
+| qwen/qwen3-32b (instruction-tuned) | 32B | 0.2150 | 25.3% | 613 | **+0.0571** | **+2.04** | 27 / 2 / 11 |
+| qwen/qwen3-14b (instruction-tuned) | 14B | 0.2267 | 26.5% | 654 | **+0.0455** | +1.48 | 24 / 0 / 16 |
 | **Post-trained Qwen/Qwen3-8B (Ours)** | **8B LoRA** | **0.2722** | **31.2%** | **635** | — | — | — |
 | thinkingmachines/inkling-2-mini (no-think) | — | 0.2987 | 33.4% | 1010 | −0.0266 | −0.81 | 19 / 1 / 20 |
 | google/gemma-4-26b-a4b-it | 26B MoE | 0.3733 | 40.8% | 877 | −0.1011 | −3.17 | 12 / 0 / 28 |
@@ -91,9 +74,9 @@ Combining LoRA weight-space geometry (forensics_off_vs_on_policy.json) with our 
 | google/gemma-4-31b-it | 31B | 0.5093 | 53.9% | 779 | −0.2371 | −6.37 | 6 / 1 / 33 |
 | meta/muse-glimmer-30b | 30B | 0.5105 | 53.8% | 604 | −0.2383 | −5.49 | 7 / 0 / 33 |
 
-The newer 2026 26B–35B models (gemma-4-31b-it, qwen4-35b-a3b, muse-glimmer-30b) score around 0.50 on this benchmark, showing how much headroom remains. Applying this lightweight 2-pass Halo Offline GRPO loop to stronger compact base models is a direct next step.
+Several newer models scored around 0.50. An open question is how much a newer 8B model would gain from the same training schedule.
 
-## How to reproduce
+## How to run one training epoch and evaluate the published adapter
 
 ```bash
 # 1. Single-epoch Halo OfflineGRPOTrainer step
@@ -113,10 +96,10 @@ python scripts/eval/eval_heldout_rubric.py \
 
 ## Third-party models, datasets, and provenance
 
-- Base model: Qwen/Qwen3-8B, Apache-2.0.
+- **Starting model.** We used the instruction-tuned Qwen/Qwen3-8B (Apache-2.0).
 - Judge model: meta/muse-spark-1.3-contributor via OpenRouter.
 - Reference models via OpenRouter: openai/gpt-oss-20b, qwen/qwen3-14b, qwen/qwen3-30b-a3b, qwen/qwen3-32b, thinkingmachines/inkling-2-mini, google/gemma-4-26b-a4b-it, google/gemma-4-31b-it, qwen/qwen4-35b-a3b, meta/muse-glimmer-30b.
-- Datasets and provenance: 120 synthetic German legal rubric training tasks across 97 Zivilrecht and 23 Strafrecht cases in [StenRuediger/german-law-rubric-grpo-train-120](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120), plus 40 disjoint held-out evaluation tasks across 20 Zivilrecht and 20 Strafrecht cases in [StenRuediger/german-law-rubric-grpo-eval-40](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40). Both splits were prepared with scripts/before_training/prepare_zjs_hybrid_data.py (--source synth) with verified zero case overlap. All 160 tasks (SYN_* IDs) are synthetic exam-style *Sachverhalte* derived from public-domain German Federal Court of Justice (Bundesgerichtshof, BGH) decisions under § 5 Abs. 1 UrhG from [juris.bundesgerichtshof.de](https://juris.bundesgerichtshof.de) and [rechtsprechung-im-internet.de](https://www.rechtsprechung-im-internet.de). Weighted binary checklists were produced using qwen3.8-27b together with meta/muse-spark-1.3-contributor (used to build, validate, and grade rubrics), then filtered to keep only tasks with at least 5 non-pitfall items and a baseline mean item pass rate of at least 0.15 so degenerate floor-zero tasks do not waste RL signal. No copyrighted ZJS exam texts are included; the zjs_ prefix in script and file names is legacy naming from the multi-source prep script.
+- Datasets and provenance: 120 synthetic German legal rubric training tasks across 97 Zivilrecht and 23 Strafrecht cases in [StenRuediger/german-law-rubric-grpo-train-120](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-train-120), plus 40 disjoint held-out evaluation tasks across 20 Zivilrecht and 20 Strafrecht cases in [StenRuediger/german-law-rubric-grpo-eval-40](https://huggingface.co/datasets/StenRuediger/german-law-rubric-grpo-eval-40). Both splits were prepared with scripts/before_training/prepare_zjs_hybrid_data.py (--source synth) with verified zero case overlap. All 160 tasks (SYN_* IDs) are synthetic exam-style *Sachverhalte* derived from public-domain German Federal Court of Justice (Bundesgerichtshof, BGH) decisions under § 5 Abs. 1 UrhG from [juris.bundesgerichtshof.de](https://juris.bundesgerichtshof.de) and [rechtsprechung-im-internet.de](https://www.rechtsprechung-im-internet.de). Weighted binary checklists were produced using qwen3.8-27b together with meta/muse-spark-1.3-contributor (used to build, validate, and grade rubrics), then filtered to keep only tasks with at least 5 non-pitfall items and a baseline mean item pass rate of at least 0.15 so degenerate floor-zero tasks do not waste RL signal. No copyrighted ZJS exam texts are included. The zjs_ prefix in script and file names is legacy naming from the multi-source prep script.
 - Released checkpoint: [StenRuediger/qwen3-8b-german-law-halo-grpo](https://huggingface.co/StenRuediger/qwen3-8b-german-law-halo-grpo), the std_2x2_iterative epoch 8 LoRA adapter.
 
 ## Platforms used
@@ -127,9 +110,9 @@ python scripts/eval/eval_heldout_rubric.py \
 
 ## Limitations
 
-- Single model family (Qwen/Qwen3-8B) and single domain (German legal case analysis).
-- Training rewards and held-out evaluations share the same judge (meta/muse-spark-1.3-contributor), mitigated by binary case-specific legal checklists on disjoint cases and constant response length at 658 versus 635 words.
-- At equal 3,600-rollout budgets, standard ran 5 epochs while std_2x2_iterative ran 9 epochs with per-epoch optimizer resets; standard was not extended to 9 epochs (6,480 rollouts).
+- We trained one model on German legal case analysis. We have yet to test legal research on a laptop or measure the memory and latency requirements of that workflow.
+- The same judge evaluated the training and held-out answers, so the results could reflect its preferences. We used disjoint cases and a different checklist for each case.
+- At the same rollout budget, the one-pass run completed five epochs and the two-pass run completed nine. Both reset the optimizer each epoch.
 - On OpenRouter, qwen4-35b-a3b and inkling-2-mini ran with reasoning disabled because unconstrained reasoning exceeded the 6,144-token cap.
 
 ## References
@@ -142,3 +125,51 @@ python scripts/eval/eval_heldout_rubric.py \
 6. REINFORCE: R. J. Williams, *Simple Statistical Gradient-Following Algorithms for Connectionist Reinforcement Learning*, Machine Learning 8(3–4):229–256, 1992.
 7. LoRA: E. J. Hu et al., *LoRA: Low-Rank Adaptation of Large Language Models*, 2021. [arXiv:2106.09685](https://arxiv.org/abs/2106.09685)
 8. Qwen3: A. Yang et al., *Qwen3 Technical Report*, 2025. [arXiv:2505.09388](https://arxiv.org/abs/2505.09388)
+
+## Appendix. Training runs
+
+Epoch numbering starts at zero. Epoch 4 is the fifth pass, and epoch 8 is the ninth. The table reports 15 trained checkpoints and the original instruction-tuned model. The Items column gives the weighted share of checklist criteria satisfied before penalties. Wins, ties and losses compare each run with the original 8B model across 40 cases. We set the holistic grading weight to zero.
+
+| Arm & Epoch | Rollouts Used | Reward (N=120) | Change from original 8B | Items | Words | Paired t (n=40) | W / T / L |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **std_2x2_iterative ep8** | **3,600** | **0.2722** | **+0.1166 (+74.9%)** | **31.2%** | **635** | **+5.19** | **31 / 1 / 8** |
+| off_policy ep4 | 720 | 0.2300 | +0.0744 (+47.8%) | 26.0% | 655 | +3.81 | 29 / 1 / 10 |
+| standard on-policy ep4 | 3,600 | 0.2170 | +0.0614 (+39.5%) | 25.3% | 635 | +2.61 | 27 / 3 / 10 |
+| hybrid_k1_minlogp1 ep4 | 1,200 | 0.2054 | +0.0498 (+32.0%) | 23.6% | 641 | +3.34 | 28 / 1 / 11 |
+| hybrid_k1_prob_weighted ep4 | 1,200 | 0.1957 | +0.0401 (+25.7%) | 23.5% | 673 | +2.72 | 25 / 2 / 13 |
+| hybrid_k1_ppo_clip_wide ep4 | 1,200 | 0.1945 | +0.0388 (+24.9%) | 22.9% | 646 | +2.17 | 24 / 1 / 15 |
+| std_2x2_ppo_clip ep8 | 3,600 | 0.1844 | +0.0288 (+18.5%) | 21.9% | 630 | +1.75 | 24 / 3 / 13 |
+| hybrid_k1_ppo_clip ep4 / ep8 | 1,200 / 1,680 | 0.1685 / 0.1681 | +8.3% / +8.0% | 20.3% | 643 | +0.91 / +0.93 | 20 / 1 / 19 |
+| **Original instruction-tuned Qwen/Qwen3-8B** | 0 | **0.1556** | 0.0000 | 19.1% | 658 | — | — |
+| hybrid_k1_minlogp1 ep8 | 1,680 | 0.1510 | −0.0047 (−3.0%) | 18.1% | 702 | −0.30 | 19 / 1 / 20 |
+| hybrid_k1_ppo_clip_wide ep8 | 1,680 | 0.1459 | −0.0097 (−6.2%) | 17.8% | 734 | −0.51 | 15 / 3 / 22 |
+| hybrid_k1_prob_weighted ep8 | 1,680 | 0.1074 | −0.0483 (−31.0%) | 12.8% | 775 | −2.13 | 9 / 6 / 25 |
+| hybrid_k1 ep8 | 1,680 | 0.0895 | −0.0661 (−42.5%) | 10.9% | 586 | −2.97 | 11 / 1 / 28 |
+| hybrid_k2 ep8 | 2,640 | 0.0144 | −0.1413 (−90.8%) | 2.1% | 348 | −8.74 | 1 / 2 / 37 |
+| hybrid_k1_keep_pitfalls ep8 | 1,680 | 0.0095 | −0.1461 (−93.9%) | 1.1% | 236 | −8.11 | 2 / 3 / 35 |
+
+### What else did we try?
+
+We tripled the learning rate in the one-pass run. On a smaller comparison with 60 answers, the mean score changed from 0.2301 to 0.2272. The LoRA weight norm grew from 2.39 to 6.13.
+
+We also tried pruning checklist items as the model mastered them, while keeping the original training answers. The three original pruning variants all scored below 0.10 at epoch 8. In the fixed-batch run, the measured KL divergence increased from 0.24 at epoch 5 to 7.79 at epoch 8. These observations give us little basis for picking a universal KL threshold.
+
+With asymmetric PPO clipping, the one-probe variant scored 0.1685 at epoch 4 and 0.1681 at epoch 8. Adding the same clipping to the two-pass schedule reduced the score from 0.2722 to 0.1844.
+
+### Implementation in Halo
+
+We made three changes to Halo for these experiments.
+
+1. We added a ppo_clip policy-gradient formulation with asymmetric clip bounds (ppo_clip_low and ppo_clip_high, following DAPO) in halo/configs/grpo_offline.py, halo/trainers/grpo/objective/offline_loss.py, and halo/trainers/grpo/offline/trainer.py, with CPU unit tests in tests/cpu/grpo/test_offline_grpo_ppo_clip.py.
+2. We implemented structured rubric grading and iterative checklist pruning in halo/rewards/rubric_adaptive.py, with unit tests in tests/cpu/rewards/test_rubric_adaptive.py and test_rubric_adaptive_v2.py.
+3. We implemented multi-pass training and multi-GPU rollout generation in scripts/training/grpo/ using hybrid_rubric.py, run_std_2x2_ext.py, run_hybrid_ep1_to_8.py and sharded_rollouts.py. We evaluated the answers with scripts/eval/eval_heldout_rubric.py and analyze_campaign_n120.py. We measured the alignment of the LoRA updates with scripts/eval/forensics_modal.py.
+
+### Shared training settings
+
+Every training arm in our study starts from the same shared epoch-0 LoRA checkpoint trained with Halo's OfflineGRPOTrainer using z-normalized advantages, Dr. GRPO loss normalization, light KL regularization, and 6 rollouts per task (see the model card for the full settings). From epoch 1 onward, the arms test two distinct ways to use rollouts more effectively.
+
+### Rubric-adaptive pruning (hybrid_k1, hybrid_k2, hybrid_k1_keep_pitfalls)
+
+If regenerating 720 rollouts every epoch is slow, can we keep the initial epoch-0 rollout pool and update only the grading rubric as the model improves? In each hybrid epoch, the policy generates just k = 1 or k = 2 probe rollouts per task, or 120 to 240 completions instead of 720. The judge compares each probe answer against the task's current checklist and marks solved criteria, along with reliably avoided pitfalls, as addressed.
+
+Solved items drop out of the active checklist. We then re-score the stored epoch-0 rollout pool on the shorter checklist, only for tasks whose rubric changed, reusing cached rewards everywhere else. In hybrid_k1, epoch 1 pruned 167 pitfall items right away, so we also tested hybrid_k1_keep_pitfalls (with never-prune-pitfalls enabled), which keeps every negative pitfall check active while pruning mastered positive items. With one probe per case, we needed 120 fresh answers per epoch. With two probes, we needed 240. Neither variant sustained its early gains.

@@ -1,6 +1,6 @@
 # X Post Drafts — Halo Competition (`ft-hf`)
 
-Attach `competition/assets/heldout_n120_bar_chart.png` (16:9, six scores) as the post image, replace `<WRITEUP_URL>` with your public HuggingFace Space or Lovable writeup URL, post from your X account, and paste the live X post URL into `competition/submission.yaml` under `finetune.post`.
+Attach `competition/assets/heldout_n120_bar_chart.png` (16:9, seven scores) as the post image, replace `<WRITEUP_URL>` with your public HuggingFace Space or Lovable writeup URL, post from your X account, and paste the live X post URL into `competition/submission.yaml` under `finetune.post`.
 
 ## Option 1: Single Post (standard 280-char limit + attached chart)
 
@@ -29,7 +29,7 @@ We also ran a one-pass comparison. Both schedules generated and graded 3,600 ans
 
 On 40 held-out cases with three answers each, our 8B model improved 74.9% over its original score of 0.1556. The original instruction-tuned Qwen3-32B scored 0.2150. Inkling 2 Mini scored 0.2987 with reasoning disabled.
 
-The writeup includes the code, checkpoint, datasets and results for all 15 training variants.
+The writeup includes the code, checkpoint, datasets and results for all 15 checkpoints.
 
 <WRITEUP_URL>
 ```
