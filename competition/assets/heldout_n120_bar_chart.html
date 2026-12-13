@@ -24,48 +24,55 @@
   }
   .canvas {
     width: 1200px;
-    height: 675px;
+    height: 730px;
     background: var(--bg);
-    padding: 46px 52px 38px 52px;
+    padding: 44px 52px 36px 52px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
   }
+  .header {
+    margin-bottom: 14px;
+  }
   .title {
     font-family: "ABC Otto", "ABC Otto Variable", Georgia, "Times New Roman", serif;
     font-weight: 400;
-    font-size: 48px;
+    font-size: 46px;
     line-height: 1.08;
     letter-spacing: -0.025em;
     color: var(--heading);
     text-wrap: balance;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
   .subtitle {
-    font-size: 19px;
+    font-size: 18px;
     line-height: 1.35;
     color: var(--secondary);
   }
   .chart {
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    margin-top: 8px;
+    gap: 14px;
+    margin-top: 4px;
+  }
+  .divider {
+    border-top: 1px solid var(--line);
+    margin: 4px 0;
   }
   .row {
     display: grid;
-    grid-template-columns: 350px 1fr 220px;
+    grid-template-columns: 360px 1fr 225px;
     align-items: center;
     gap: 20px;
   }
   .label {
-    font-size: 19px;
+    font-size: 18px;
     color: var(--body);
     line-height: 1.25;
   }
   .sub-lbl {
     display: block;
-    font-size: 14px;
+    font-size: 13.5px;
     color: var(--secondary);
     margin-top: 2px;
   }
@@ -75,19 +82,19 @@
   }
   .track {
     position: relative;
-    height: 36px;
+    height: 32px;
     background: var(--surface);
-    border-radius: 7px;
+    border-radius: 6px;
   }
   .row.highlight .track {
-    height: 42px;
+    height: 38px;
   }
   .bar {
     height: 100%;
-    border-radius: 7px;
+    border-radius: 6px;
   }
   .val {
-    font-size: 21px;
+    font-size: 20px;
     font-variant-numeric: tabular-nums;
     color: var(--body);
     white-space: nowrap;
@@ -98,7 +105,7 @@
   }
   .delta {
     display: block;
-    font-size: 14px;
+    font-size: 13.5px;
     color: var(--secondary);
     margin-top: 1px;
   }
@@ -107,29 +114,29 @@
   }
   .axis-row {
     display: grid;
-    grid-template-columns: 350px 1fr 220px;
+    grid-template-columns: 360px 1fr 225px;
     gap: 20px;
-    padding-top: 10px;
+    padding-top: 8px;
     border-top: 1px solid var(--line);
   }
   .axis-ticks {
     position: relative;
-    height: 20px;
+    height: 18px;
   }
   .tick {
     position: absolute;
     transform: translateX(-50%);
-    font-size: 14px;
+    font-size: 13.5px;
     font-variant-numeric: tabular-nums;
     color: var(--secondary);
   }
   .tick.first { transform: translateX(0); }
   .tick.last { transform: translateX(-100%); }
   .notes {
-    padding-top: 16px;
+    padding-top: 14px;
     border-top: 1px solid var(--line);
-    font-size: 14.5px;
-    line-height: 1.5;
+    font-size: 14px;
+    line-height: 1.48;
     color: var(--secondary);
   }
 </style>
@@ -144,13 +151,34 @@
   <div class="chart" id="chart"></div>
 
   <div class="notes">
-    Graded by meta/muse-spark-1.3-contributor (holistic_weight = 0.0, max_tokens = 6,144, temp = 0.6). Paired two-sided t-tests over n = 40 cases: ours vs. base t = +5.19 (31W/1T/8L); vs. 1-pass on-policy t = +2.25; vs. Qwen3-32B t = +2.04. Constant length (635 vs. 658 words base).
+    Graded by meta/muse-spark-1.3-contributor (holistic_weight = 0.0, max_tokens = 6,144, temp = 0.6). Paired two-sided t-tests over n = 40 cases: ours vs. base t = +5.19 (31W/1T/8L); vs. 1-pass on-policy t = +2.25; vs. Qwen3-32B t = +2.04; vs. Qwen3-14B t = +1.48. Constant length (635 vs. 658 words base).
   </div>
 </div>
 
 <script>
 const MAX_V = 0.30;
-const rows = [
+const items = [
+  {
+    label: "Qwen3-8B Base",
+    sub: "untrained thinking baseline",
+    val: 0.1556,
+    delta: "baseline",
+    color: "#3f4347"
+  },
+  {
+    label: "Qwen3-8B + 1-Pass On-Policy GRPO",
+    sub: "ep4 · 3,600 rollouts",
+    val: 0.2170,
+    delta: "+39.5% vs base (t = +2.61)",
+    color: "#73BBFF"
+  },
+  {
+    label: "Qwen3-8B + Off-Policy GRPO (Fixed Batch)",
+    sub: "ep4 peak · 720 rollouts · collapses at ep8",
+    val: 0.2300,
+    delta: "+47.8% vs base (t = +3.81)",
+    color: "#73BBFF"
+  },
   {
     label: "Qwen3-8B + 2-Pass GRPO (Ours)",
     sub: "ep8 · 8B LoRA · 3,600 rollouts",
@@ -159,19 +187,13 @@ const rows = [
     color: "#ffffff",
     highlight: true
   },
+  { divider: true },
   {
-    label: "Qwen3-8B + Off-Policy GRPO",
-    sub: "ep4 peak · 720 rollouts (collapses at ep8)",
-    val: 0.2300,
-    delta: "+47.8% vs base (t = +3.81)",
-    color: "#73BBFF"
-  },
-  {
-    label: "Qwen3-8B + 1-Pass On-Policy GRPO",
-    sub: "ep4 · same 3,600-rollout budget",
-    val: 0.2170,
-    delta: "+39.5% vs base (t = +2.61)",
-    color: "#73BBFF"
+    label: "Qwen3-14B Base (1.8× larger)",
+    sub: "untrained reference via OpenRouter",
+    val: 0.2267,
+    delta: "ours +0.046 (t = +1.48)",
+    color: "#585c63"
   },
   {
     label: "Qwen3-32B Base (4× larger)",
@@ -179,18 +201,17 @@ const rows = [
     val: 0.2150,
     delta: "ours +0.057 (t = +2.04)",
     color: "#585c63"
-  },
-  {
-    label: "Qwen3-8B Base",
-    sub: "untrained thinking baseline",
-    val: 0.1556,
-    delta: "baseline",
-    color: "#3f4347"
   }
 ];
 
 const chart = document.getElementById("chart");
-rows.forEach(r => {
+items.forEach(r => {
+  if (r.divider) {
+    const d = document.createElement("div");
+    d.className = "divider";
+    chart.appendChild(d);
+    return;
+  }
   const row = document.createElement("div");
   row.className = "row" + (r.highlight ? " highlight" : "");
 
